@@ -1,0 +1,60 @@
+/* Form controls. Ledger design: flat surfaces, 1px borders, 4px radius, labels 12px uppercase. */
+.form { display: grid; gap: var(--s-4); }
+
+.field { display: grid; gap: 6px; }
+.label {
+  font-size: var(--fs-12); font-weight: 600; color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.hint { font-size: var(--fs-12); color: var(--ink-3); }
+
+.input, .select {
+  width: 100%; min-height: 48px;
+  padding: 0 var(--s-3);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  font: inherit; font-size: var(--fs-16);  /* 16px stops iOS zooming on focus */
+}
+.select { appearance: auto; }
+.input:focus, .select:focus { outline: 2px solid var(--brand); outline-offset: -1px; border-color: var(--brand); }
+.input[aria-invalid="true"] { border-color: var(--st-rejected); }
+
+/* Primary action: full width, 52px (DESIGN_SYSTEM.md, Mobile). */
+.primary {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 52px; text-decoration: none;
+  background: var(--brand); color: #fff;
+  border: 0; border-radius: var(--radius);
+  font: inherit; font-size: var(--fs-16); font-weight: 600;
+  cursor: pointer;
+}
+.primary:hover, .primary:focus-visible { color: #fff; }
+.primary:hover { background: var(--brand-hover); }
+.primary:disabled { opacity: 0.6; cursor: progress; }
+
+.secondary {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 48px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  font: inherit; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.secondary:hover { background: var(--surface-2); }
+
+.textButton {
+  background: none; border: 0; padding: 0;
+  color: var(--brand); font: inherit; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+.alert {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius); border: 1px solid;
+  font-size: var(--fs-14);
+}
+.alertError { color: var(--st-rejected); background: var(--st-rejected-bg); border-color: #e6c3bf; }
+.alertInfo { color: var(--st-verified); background: var(--st-verified-bg); border-color: #c4dccd; }
+.alertNeutral { color: var(--ink-2); background: var(--surface-2); border-color: var(--line); }
+
+.links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-14); }
+.links a { color: var(--brand); font-weight: 500; text-underline-offset: 3px; }

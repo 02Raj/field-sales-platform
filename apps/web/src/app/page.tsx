@@ -1,6 +1,11 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { homePath } from "@/lib/auth/roles";
+import { getCurrentMembership, getUser } from "@/lib/auth/session";
 import styles from "./overview.module.css";
 
-// Phase 0 project overview. Shown instead of the app while the architecture is being locked.
+// Signed-in users go straight to their role home (or workspace onboarding).
+// Signed-out visitors see the project overview with sign-in links.
 // Content mirrors docs/PRD/PRD-summary.md and docs/OPEN_DECISIONS.md; update those first.
 
 export const metadata = { title: "Project overview" };
@@ -9,11 +14,11 @@ const LOOP = ["Plan", "Track", "Verify", "Execute", "Measure", "Improve"];
 
 const CLIENTS = [
   { name: "Web admin", tech: "Next.js · App Router", who: "Owner, Admin, Manager, Accounts", items: ["Org setup wizard", "Customers, territories, beats", "Visit review queue", "Dashboards"] },
-  { name: "Field app", tech: "Technology open: D1", who: "Sales Executive", items: ["Attendance", "Today's plan", "Check-in / check-out", "Outcome and order capture"] },
+  { name: "Field app", tech: "PWA · /field", who: "Sales Executive", items: ["Attendance", "Today's plan", "Check-in / check-out", "Outcome and order capture"] },
 ];
 
 const BACKEND = [
-  { name: "Auth", note: "Email for office, phone OTP for field" },
+  { name: "Auth", note: "Email and password for every role" },
   { name: "Postgres + PostGIS", note: "Org-owned records, geo distance" },
   { name: "Row Level Security", note: "Membership and role checks" },
   { name: "Edge Functions", note: "verify-visit, import-customers" },
@@ -52,7 +57,8 @@ const RULES = [
   "Offline events never silently disappear",
 ];
 
-export default function Overview() {
+export default async function Overview() {
+  if (await getUser()) redirect(homePath(await getCurrentMembership()));
   return (
     <div className={styles.page}>
       <header className={styles.top}>
@@ -60,9 +66,10 @@ export default function Overview() {
           <span className={styles.logo} aria-hidden>FS</span>
           <span>Field Sales Platform</span>
         </div>
-        <span className={styles.badge}>
-          <span className={styles.dot} aria-hidden /> Phase 0 · Architecture
-        </span>
+        <nav className={styles.authLinks}>
+          <Link href="/login" className={styles.signIn}>Sign in</Link>
+          <Link href="/signup" className={styles.createWs}>Create workspace</Link>
+        </nav>
       </header>
 
       <section className={styles.hero}>
@@ -178,7 +185,7 @@ export default function Overview() {
       </section>
 
       <footer className={styles.foot}>
-        Product spec: docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md · Sign-in opens in Phase 1
+        Product spec: docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md · Phase 1 in progress
       </footer>
     </div>
   );
