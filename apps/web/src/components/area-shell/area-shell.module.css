@@ -1,0 +1,33 @@
+/* Shared frame for the role areas (/admin, /manager, /finance desktop; /field mobile). */
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.sidebar { background: var(--ink); color: #e9ece9; padding: var(--s-5) var(--s-3); display: flex; flex-direction: column; gap: var(--s-4); }
+.brand { font-weight: 600; font-size: var(--fs-14); padding: 0 var(--s-3); color: #c9cfcb; }
+.org { padding: var(--s-3); border: 1px solid rgba(255,255,255,0.12); border-radius: var(--radius); }
+.orgLabel { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #9aa39e; }
+.orgName { font-weight: 600; font-size: var(--fs-16); color: #fff; margin-top: 2px; overflow-wrap: anywhere; }
+.role { font-size: var(--fs-14); color: #c9cfcb; margin-top: 2px; }
+.switcher { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
+.switcher select { flex: 1; min-width: 0; min-height: 36px; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: var(--radius); font: inherit; font-size: var(--fs-14); }
+.switcher select option { color: var(--ink); }
+.switcher button, .signOut { min-height: 36px; padding: 0 var(--s-3); background: transparent; color: #e9ece9; border: 1px solid rgba(255,255,255,0.2); border-radius: var(--radius); font: inherit; font-size: var(--fs-14); cursor: pointer; }
+.switcher button:hover, .signOut:hover { background: rgba(255,255,255,0.08); }
+.nav { display: flex; flex-direction: column; flex: 1; }
+.navItem { padding: 7px var(--s-3); border-radius: var(--radius); text-decoration: none; color: #c9cfcb; font-size: var(--fs-14); }
+.navItem:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.user { font-size: 12px; color: #9aa39e; padding: 0 var(--s-3) var(--s-2); overflow-wrap: anywhere; }
+.main { padding: var(--s-6) var(--s-8); max-width: 1280px; }
+
+/* Mobile field app: top bar, content, no sidebar. */
+.mobile { min-height: 100vh; background: var(--paper); }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--ink); color: #fff; }
+.bar .orgName { font-size: var(--fs-16); margin: 0; }
+.bar .role { margin: 0; font-size: 12px; }
+.mobileMain { padding: var(--s-4); max-width: 640px; margin: 0 auto; }
+.mobileTools { padding: 0 var(--s-4) var(--s-4); max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s-3); }
+.mobileTools .switcher select { color: var(--ink); border-color: var(--line-strong); min-height: 48px; }
+.mobileTools .switcher button { color: var(--ink); border-color: var(--line-strong); min-height: 48px; }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: 1fr; }
+  .main { padding: var(--s-4); }
+}

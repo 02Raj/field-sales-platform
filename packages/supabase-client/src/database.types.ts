@@ -63,6 +63,7 @@ export type Database = {
           phone: string | null
           role: Database["public"]["Enums"]["membership_role"]
           status: string
+          token_hash: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -77,6 +78,7 @@ export type Database = {
           phone?: string | null
           role: Database["public"]["Enums"]["membership_role"]
           status?: string
+          token_hash?: string | null
           updated_at?: string
         }
         Update: {
@@ -90,6 +92,7 @@ export type Database = {
           phone?: string | null
           role?: Database["public"]["Enums"]["membership_role"]
           status?: string
+          token_hash?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -147,6 +150,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          location: string | null
           name: string
           settings: NonNullable<Json>
           time_zone: string
@@ -158,6 +162,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          location?: string | null
           name: string
           settings?: NonNullable<Json>
           time_zone?: string
@@ -168,6 +173,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          location?: string | null
           name?: string
           settings?: NonNullable<Json>
           time_zone?: string
@@ -291,13 +297,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invitation: { Args: { token: string }; Returns: string }
       create_workspace: {
         Args: {
           business_type: Database["public"]["Enums"]["business_type"]
+          location?: string
           name: string
           time_zone?: string
         }
         Returns: string
+      }
+      invitation_preview: {
+        Args: { token: string }
+        Returns: {
+          email_matches: boolean
+          expires_at: string
+          invited_email: string
+          organization_name: string
+          role: Database["public"]["Enums"]["membership_role"]
+          status: string
+        }[]
       }
     }
     Enums: {

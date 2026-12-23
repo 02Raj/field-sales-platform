@@ -12,10 +12,14 @@ major_version = 17
 
 [auth]
 site_url = "http://localhost:3000"
-enable_signup = true             # owners sign up and create a workspace; staff join by invitation
+# Every email link lands on /auth/callback, which signs the user in and follows ?next=.
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://127.0.0.1:3000/auth/callback"]
+enable_signup = true             # owners sign up and create a workspace; staff sign up from their invitation link
+minimum_password_length = 8
 
-[auth.sms]
-enable_signup = false            # phone sign-in is for invited staff only
+# Email + password for every role (no phone OTP). Users confirm their email before signing in.
+[auth.email]
+enable_signup = true
 enable_confirmations = true
 
 [storage]

@@ -11,3 +11,4 @@ export function createBeatlineClient(url: string, anonKey: string, storage?: unk
 }
 
 export type { Database };
+export { Constants } from "./database.types";
