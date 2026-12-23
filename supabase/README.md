@@ -4,8 +4,8 @@
 | --- | --- |
 | `migrations/` | Ordered SQL. One file per change. Never edit a migration that has been applied anywhere; add a new one. |
 | `tests/` | pgTAP tests. Run with `npm run db:test` (needs the local stack). |
-| `functions/` | Edge Functions (Deno). **Still written for the old v1 model; not deployed. Rewrite with their stories.** |
-| `_archive_v1/` | The old single-org migrations, test and demo seed. Never applied anywhere. Kept for reference only; Supabase does not read this folder. |
+| `functions/` | Edge Functions (Deno). Empty in Phase 0; the v1 drafts are in `_archive_v1/functions/`. |
+| `_archive_v1/` | The old single-org migrations, test, demo seed, platform-admin SQL and Edge Function drafts. Never applied anywhere. Kept for reference only; Supabase does not read this folder. |
 | `seed.sql` | Runs on `supabase db reset` locally. Empty in Phase 0. |
 
 ## Migrations (Phase 0)
