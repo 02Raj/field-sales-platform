@@ -1,2 +1,2 @@
--- Runs on `supabase db reset` (local only).
-\ir optional/demo_org.sql
+-- Runs on `supabase db reset` (local only). Intentionally empty in Phase 0:
+-- workspaces are created through public.create_workspace() after sign-up.

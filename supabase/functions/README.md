@@ -1,10 +1,8 @@
 # Edge Functions
 
-| Function | Step | Purpose |
-| --- | --- | --- |
-| `verify-visit` | MVP-0 step 5 | Computes visit status, risk and reasons |
-| `import-customers` | MVP-0 step 2 | Excel import with validation and duplicate checks |
-| `notify-manager` | MVP-0 step 6 | Push alerts via FCM (to add) |
+No functions are deployed in Phase 0. Each function is added with its own story.
 
-Shared maths comes from `packages/geo/src/index.ts` by relative import, so the mobile pre-check
-and the server decision use identical formulas.
+The v1 drafts (`verify-visit`, `import-customers` and their `_shared/admin.ts`) were written for the
+old single-org schema and now live in `../_archive_v1/functions/` for reference only. Do not deploy them.
+When a function is rebuilt, shared maths must still come from `packages/geo/src/index.ts`, so the
+field-app pre-check and the server decision use identical formulas.
