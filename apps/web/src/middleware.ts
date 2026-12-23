@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-// Refreshes the Supabase session cookie and sends signed-out users to /login.
+// Refreshes the Supabase session cookie. Phase 0: signed-out users see the project overview at "/".
+const PUBLIC = (path: string) => path === "/" || path.startsWith("/login");
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -19,8 +21,8 @@ export async function middleware(request: NextRequest) {
     },
   );
   const { data } = await supabase.auth.getUser();
-  if (!data.user && !request.nextUrl.pathname.startsWith("/login")) {
-    return NextResponse.redirect(new URL("/login", request.url));
+  if (!data.user && !PUBLIC(request.nextUrl.pathname)) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
   return response;
 }

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Beatline", template: "%s · Beatline" },
-  description: "Verified field sales for manufacturers and distributors",
+  title: { default: "Field Sales Platform", template: "%s · Field Sales Platform" },
+  description: "Connected distribution and field sales force automation",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
