@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@beatline/types": ["packages/types/src"],
+      "@beatline/geo": ["packages/geo/src"],
+      "@beatline/validation": ["packages/validation/src"],
+      "@beatline/supabase-client": ["packages/supabase-client/src"],
+      "@beatline/ui": ["packages/ui/src"]
+    }
+  }
+}

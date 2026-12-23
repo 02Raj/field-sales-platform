@@ -1,0 +1,22 @@
+# Local development config. See https://supabase.com/docs/guides/local-development
+project_id = "beatline"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = false            # users are invited by a company admin
+
+[auth.sms]
+enable_signup = false            # executives sign in with phone OTP after invitation
+enable_confirmations = true
+
+[storage]
+file_size_limit = "5MiB"

@@ -1,0 +1,16 @@
+.shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.sidebar { background: var(--ink); color: #e9ece9; padding: var(--s-5) var(--s-3); }
+.brand {
+  font-weight: 600; font-size: var(--fs-16); letter-spacing: 0.01em;
+  padding: 0 var(--s-3) var(--s-5); border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: var(--s-3);
+}
+.navItem {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px var(--s-3); border-radius: var(--radius); text-decoration: none;
+  color: #c9cfcb; font-size: var(--fs-14);
+}
+.navItem:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.navItem[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+.phase { font-family: var(--font-mono); font-size: 10px; color: var(--marigold); }
+.main { padding: var(--s-6) var(--s-8); max-width: 1280px; }

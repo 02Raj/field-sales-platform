@@ -1,0 +1,19 @@
+.head h1 { font-size: var(--fs-24); font-weight: 600; margin: 0; }
+.head p { color: var(--ink-2); margin: var(--s-1) 0 var(--s-6); }
+.kpis {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  margin-bottom: var(--s-6);
+}
+.kpi { padding: var(--s-4) var(--s-5); border-right: 1px solid var(--line); }
+.kpi:last-child { border-right: 0; }
+.kpiLabel { color: var(--ink-3); font-size: var(--fs-12); text-transform: uppercase; letter-spacing: 0.06em; }
+.kpiValue { font-size: var(--fs-24); margin-top: var(--s-1); }
+.h2 { font-size: var(--fs-16); font-weight: 600; margin: 0 0 var(--s-3); }
+.table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); }
+.table th {
+  text-align: left; font-weight: 500; font-size: var(--fs-12); color: var(--ink-3);
+  text-transform: uppercase; letter-spacing: 0.06em; background: var(--surface-2);
+  padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line);
+}
+.table td { padding: 10px var(--s-3); border-bottom: 1px solid var(--line); }

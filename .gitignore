@@ -1,0 +1,40 @@
+# Dependencies and generated output
+node_modules/
+.next/
+.swc/
+.expo/
+.expo-shared/
+.vercel/
+.turbo/
+dist/
+build/
+coverage/
+web-build/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local configuration and credentials
+.env*
+!.env.example
+*.pem
+*.p12
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Local Supabase state
+supabase/.temp/
+supabase/.branches/
+
+# Generated native projects (Expo prebuild)
+apps/mobile/android/
+apps/mobile/ios/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp

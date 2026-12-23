@@ -1,0 +1,41 @@
+/* Beatline design tokens. Source of truth: docs/DESIGN_SYSTEM.md
+   Palette name: "Ledger". Warm paper, ink text, one deep green brand colour,
+   marigold for "today / act now". No gradients. */
+:root {
+  /* surfaces */
+  --paper: #f6f4ef;
+  --surface: #ffffff;
+  --surface-2: #efece4;
+  --line: #dedad0;
+  --line-strong: #c9c4b7;
+
+  /* text */
+  --ink: #1b2320;
+  --ink-2: #48524e;
+  --ink-3: #7a817d;
+
+  /* brand */
+  --brand: #1f5546;
+  --brand-hover: #17443a;
+  --brand-tint: #e3ece8;
+  --marigold: #c8741f;
+  --marigold-tint: #f6e8d7;
+
+  /* visit status (text / background) */
+  --st-verified: #2e7a4c;  --st-verified-bg: #e2f0e7;
+  --st-pending: #a8690f;   --st-pending-bg: #f7ebd6;
+  --st-rejected: #b3261e;  --st-rejected-bg: #f6e1df;
+  --st-missed: #6b6f6c;    --st-missed-bg: #ecebe7;
+  --st-review: #2f5d9e;    --st-review-bg: #e1e9f4;
+
+  /* type */
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+  --fs-12: 0.75rem; --fs-13: 0.8125rem; --fs-14: 0.875rem; --fs-16: 1rem;
+  --fs-20: 1.25rem; --fs-24: 1.5rem; --fs-32: 2rem;
+
+  /* shape and space (4px grid) */
+  --radius: 4px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-8: 48px;
+  --shadow-pop: 0 1px 0 rgba(27, 35, 32, 0.04), 0 4px 12px rgba(27, 35, 32, 0.08);
+}

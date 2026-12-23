@@ -1,0 +1,11 @@
+{
+  "name": "@beatline/geo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Distance and geofence maths shared by mobile and Edge Functions",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

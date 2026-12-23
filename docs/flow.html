@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beatline · System flow</title>
+<!-- Self-contained: no external requests, so it opens offline. Uses IBM Plex if installed, else system fonts. -->
+<style>
+:root{
+  --paper:#f6f4ef;--surface:#fff;--surface-2:#efece4;--line:#dedad0;--line-strong:#c9c4b7;
+  --ink:#1b2320;--ink-2:#48524e;--ink-3:#7a817d;
+  --brand:#1f5546;--brand-tint:#e3ece8;--marigold:#c8741f;--marigold-tint:#f6e8d7;
+  --ok:#2e7a4c;--ok-bg:#e2f0e7;--warn:#a8690f;--warn-bg:#f7ebd6;--bad:#b3261e;--bad-bg:#f6e1df;
+  --mute:#6b6f6c;--mute-bg:#ecebe7;--info:#2f5d9e;--info-bg:#e1e9f4;
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.layout{display:grid;grid-template-columns:220px 1fr;max-width:1320px;margin:0 auto}
+nav.index{position:sticky;top:0;height:100vh;padding:32px 20px;border-right:1px solid var(--line)}
+nav.index .mark{font-weight:600;font-size:15px;margin-bottom:4px}
+nav.index .sub{font:12px var(--mono);color:var(--ink-3);margin-bottom:28px}
+nav.index a{display:flex;gap:10px;padding:5px 0;color:var(--ink-2);text-decoration:none;font-size:13px}
+nav.index a span{font-family:var(--mono);color:var(--ink-3);width:18px}
+nav.index a:hover{color:var(--brand)}
+main{padding:40px 56px 120px;min-width:0}
+header.top{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:8px}
+header.top h1{font-size:32px;font-weight:600;margin:0;letter-spacing:-.01em}
+header.top p{margin:6px 0 0;color:var(--ink-2);max-width:720px}
+.meta{display:flex;gap:24px;margin-top:14px;font:12px var(--mono);color:var(--ink-3);flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:400}
+section{padding:44px 0 8px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.sh{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.sh .no{font:13px var(--mono);color:var(--marigold)}
+.sh h2{font-size:22px;font-weight:600;margin:0}
+.lead{color:var(--ink-2);max-width:760px;margin:0 0 24px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.mono{font-family:var(--mono)}
+/* architecture */
+.arch{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.client{padding:16px 18px}
+.client h3,.cloud h3{margin:2px 0 8px;font-size:15px;font-weight:600}
+.client ul,.cloud ul{margin:0;padding-left:16px;color:var(--ink-2)}
+.client li,.cloud li{margin:2px 0}
+.wire{grid-column:1/-1;display:flex;justify-content:space-around;font:12px var(--mono);color:var(--ink-3);padding:2px 0}
+.wire div{display:flex;flex-direction:column;align-items:center}
+.wire div::before{content:"";width:1px;height:22px;background:var(--line-strong);margin-bottom:4px}
+.cloud{grid-column:1/-1;padding:16px 18px;border-top:3px solid var(--brand)}
+.cloud .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.svc{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--paper)}
+.svc b{display:block;font-weight:600;font-size:13px}
+.svc small{color:var(--ink-2);font-size:12px}
+.svc.core{background:var(--brand-tint);border-color:#c5d8d0}
+/* step rail */
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(92px,1fr);gap:0;overflow-x:auto;padding-bottom:4px}
+.step{position:relative;padding:14px 14px 14px 0}
+.step .dot{width:11px;height:11px;border-radius:50%;background:var(--surface);border:2px solid var(--brand);position:relative;z-index:1}
+.step::before{content:"";position:absolute;top:19px;left:0;right:0;height:2px;background:var(--line-strong)}
+.step:last-child::before{right:auto;width:12px}
+.step .t{font-weight:600;font-size:13px;margin-top:10px}
+.step .d{font-size:12px;color:var(--ink-2);margin-top:2px}
+.step.key .dot{background:var(--marigold);border-color:var(--marigold)}
+.lane{margin-top:14px;display:grid;grid-template-columns:120px 1fr;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.lane > div{padding:10px 14px;border-bottom:1px solid var(--line)}
+.lane > div:nth-last-child(-n+2){border-bottom:0}
+.lane .who{background:var(--surface-2);font-size:12px;color:var(--ink-2);border-right:1px solid var(--line)}
+/* decision */
+.decide{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+.signals .row{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.signals .row:last-child{border-bottom:0}
+.tag{font:11px var(--mono);padding:1px 7px;border-radius:3px;white-space:nowrap;align-self:center}
+.tag.hard{background:var(--bad-bg);color:var(--bad)}.tag.soft{background:var(--warn-bg);color:var(--warn)}.tag.core{background:var(--brand-tint);color:var(--brand)}
+.tag.weak{background:var(--info-bg);color:var(--info)}.tag.d1{background:var(--mute-bg);color:var(--mute)}
+svg text{font-family:var(--sans)}
+/* status pills */
+.st{display:inline-block;font:12px var(--mono);padding:2px 8px;border-radius:3px}
+.st.ok{background:var(--ok-bg);color:var(--ok)}.st.warn{background:var(--warn-bg);color:var(--warn)}
+.st.bad{background:var(--bad-bg);color:var(--bad)}.st.mute{background:var(--mute-bg);color:var(--mute)}.st.info{background:var(--info-bg);color:var(--info)}
+.st.brand{background:var(--brand-tint);color:var(--brand)}
+/* tables */
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line)}
+th{text-align:left;font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);background:var(--surface-2);padding:8px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+/* two col */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{padding:16px 18px}
+.card h3{font-size:15px;margin:0 0 10px;font-weight:600}
+ol.flow{margin:0;padding:0;list-style:none;counter-reset:f}
+ol.flow li{counter-increment:f;position:relative;padding:7px 0 7px 32px;border-bottom:1px dashed var(--line)}
+ol.flow li:last-child{border-bottom:0}
+ol.flow li::before{content:counter(f,decimal-leading-zero);position:absolute;left:0;top:8px;font:12px var(--mono);color:var(--ink-3)}
+ol.flow li em{font-style:normal;color:var(--ink-3)}
+/* roadmap */
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);background:var(--surface);border-radius:4px;overflow:hidden}
+.phase{border-right:1px solid var(--line);display:flex;flex-direction:column}
+.phase:last-child{border-right:0}
+.phase .ph{padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.phase .ph .no{font:11px var(--mono);color:var(--ink-3)}
+.phase .ph b{display:block;font-weight:600;font-size:14px}
+.phase .bar{height:6px}
+.phase .bar.p0{background:var(--ink-2)}.phase .bar.p1{background:var(--brand)}.phase .bar.p2{background:var(--marigold)}.phase .bar.p3{background:var(--info)}
+.phase ul{margin:0;padding:12px 14px 4px 28px;color:var(--ink-2);font-size:13px;flex:1}
+.phase ul li{margin:3px 0}
+.phase .exit{padding:10px 14px;border-top:1px dashed var(--line);font-size:12px;color:var(--ink-2)}
+.phase .exit span{display:block;font:11px var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+.later{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.later .card p{margin:0;color:var(--ink-2);font-size:13px}
+pre.tree{font:12.5px/1.6 var(--mono);background:var(--ink);color:#d9dfdb;padding:20px 22px;border-radius:4px;overflow-x:auto;margin:0}
+pre.tree .c{color:#8c9a94}pre.tree .k{color:#e9b27a}
+.note{border-left:3px solid var(--marigold);background:var(--marigold-tint);padding:10px 14px;font-size:13px;margin-top:16px;max-width:900px}
+.dec{font:11px var(--mono);color:var(--marigold);border:1px solid var(--marigold);border-radius:3px;padding:0 5px;white-space:nowrap}
+footer{color:var(--ink-3);font:12px var(--mono);padding-top:32px}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav.index{display:none}main{padding:24px}.arch,.cols,.decide,.later{grid-template-columns:1fr}.cloud .grid{grid-template-columns:1fr 1fr}.phases{grid-template-columns:1fr}.phase{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="index">
+  <div class="mark">Beatline</div>
+  <div class="sub">system flow · v2.1</div>
+  <a href="#arch"><span>01</span>Architecture</a>
+  <a href="#setup"><span>02</span>Organization setup</a>
+  <a href="#connect"><span>03</span>Connected orgs</a>
+  <a href="#day"><span>04</span>Salesperson's day</a>
+  <a href="#verify"><span>05</span>Visit verification</a>
+  <a href="#orders"><span>06</span>Orders and payments</a>
+  <a href="#roles"><span>07</span>Roles</a>
+  <a href="#data"><span>08</span>Data model</a>
+  <a href="#road"><span>09</span>Roadmap</a>
+  <a href="#repo"><span>10</span>Repository</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>How Beatline works</h1>
+  <p>A connected, multi-organization field sales platform. Each distribution business runs its own workspace, plans its field team's visits, verifies them with evidence, captures orders and measures execution. Organizations connect only through explicit, scoped business relationships.</p>
+  <div class="meta"><div>Definition <b>v2.1</b></div><div>Release <b>Phase 0 → Phase 1</b></div><div>Open decisions <b>D1–D9</b></div><div>Updated <b>23 Dec 2026</b></div></div>
+</header>
+
+<!-- 01 -->
+<section id="arch">
+  <div class="sh"><span class="no">01</span><h2>Architecture</h2></div>
+  <p class="lead">One Supabase backend, many independent organization workspaces in the same database. Row Level Security checks membership and permission on every row, so a user only reaches organizations they belong to, and a partner only reaches what a relationship explicitly shares.</p>
+  <div class="arch">
+    <div class="panel client">
+      <div class="label">Sales executive · field app · <span class="dec">D1</span></div>
+      <h3>Option A: PWA &nbsp;·&nbsp; Option B: native Android</h3>
+      <ul>
+        <li>A: Next.js PWA, IndexedDB queue, location at start/end of day and check-in/out</li>
+        <li>B: React Native + Kotlin, SQLite outbox, plus background route trail with permission</li>
+        <li>Both: client UUIDs, retries, visible sync state</li>
+        <li>No payment or receipt screen in either option</li>
+      </ul>
+    </div>
+    <div class="panel client">
+      <div class="label">Owner/Admin · Manager · Accounts · browser</div>
+      <h3>apps/web — Next.js on Vercel</h3>
+      <ul>
+        <li>Organization switcher; every request in one active org</li>
+        <li>Setup wizard, tour plans, review queue, orders, reports</li>
+        <li>Receipts and outstanding for Accounts / Finance</li>
+        <li>Business network: relationships and sharing scopes</li>
+      </ul>
+    </div>
+    <div class="wire"><div>HTTPS · anon key + user JWT</div><div>HTTPS · cookie session</div></div>
+    <div class="panel cloud">
+      <div class="label">Backend</div>
+      <h3>Supabase</h3>
+      <div class="grid">
+        <div class="svc core"><b>PostgreSQL</b><small>PostGIS, ltree hierarchy per membership, RLS on every table</small></div>
+        <div class="svc core"><b>Edge Functions</b><small>verify-visit, import-customers, relationship invites</small></div>
+        <div class="svc"><b>Auth</b><small>Phone OTP for field users, email for office users</small></div>
+        <div class="svc"><b>Storage</b><small>Private buckets; signed URLs after a permission check</small></div>
+        <div class="svc"><b>Memberships</b><small>One user, many orgs; role and manager per membership</small></div>
+        <div class="svc"><b>Relationships</b><small>Scoped sharing between two orgs; never blanket access</small></div>
+        <div class="svc"><b>pg_cron</b><small>Day close, overdue payment status, partitions</small></div>
+        <div class="svc"><b>audit_logs</b><small>Append-only record of sensitive changes</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="padding:14px;margin-top:16px">
+    <svg viewBox="0 0 900 250" width="100%" role="img" aria-label="Two organization workspaces connected by a scoped relationship">
+      <defs><marker id="m1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a817d"/></marker></defs>
+      <g font-size="13">
+        <rect x="10" y="10" width="300" height="230" rx="4" fill="#f6f4ef" stroke="#c9c4b7"/>
+        <text x="26" y="34" font-weight="600" fill="#1b2320">Manufacturer workspace</text>
+        <text x="26" y="52" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">org_id = M</text>
+        <rect x="26" y="66" width="268" height="30" rx="4" fill="#fff" stroke="#dedad0"/><text x="38" y="86" fill="#48524e">Members · roles · own hierarchy</text>
+        <rect x="26" y="102" width="268" height="30" rx="4" fill="#fff" stroke="#dedad0"/><text x="38" y="122" fill="#48524e">Own customers · visits · orders</text>
+        <rect x="26" y="138" width="268" height="30" rx="4" fill="#e3ece8" stroke="#c5d8d0"/><text x="38" y="158" fill="#1f5546">Catalogue · price lists (shareable)</text>
+        <rect x="26" y="174" width="268" height="30" rx="4" fill="#e3ece8" stroke="#c5d8d0"/><text x="38" y="194" fill="#1f5546">Primary orders it receives</text>
+
+        <rect x="590" y="10" width="300" height="230" rx="4" fill="#f6f4ef" stroke="#c9c4b7"/>
+        <text x="606" y="34" font-weight="600" fill="#1b2320">Distributor workspace</text>
+        <text x="606" y="52" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">org_id = D</text>
+        <rect x="606" y="66" width="268" height="30" rx="4" fill="#fff" stroke="#dedad0"/><text x="618" y="86" fill="#48524e">Members · roles · own hierarchy</text>
+        <rect x="606" y="102" width="268" height="30" rx="4" fill="#fff" stroke="#dedad0"/><text x="618" y="122" fill="#48524e">Retailers = customer records only</text>
+        <rect x="606" y="138" width="268" height="30" rx="4" fill="#fff" stroke="#dedad0"/><text x="618" y="158" fill="#48524e">Beats · tour plans · visits · orders</text>
+        <rect x="606" y="174" width="268" height="30" rx="4" fill="#e3ece8" stroke="#c5d8d0"/><text x="618" y="194" fill="#1f5546">Mapped products (source id ↔ SKU)</text>
+
+        <rect x="340" y="50" width="220" height="150" rx="4" fill="#fff" stroke="#1b2320"/>
+        <text x="450" y="72" text-anchor="middle" font-weight="600" fill="#1b2320">Business relationship</text>
+        <text x="450" y="90" text-anchor="middle" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">status = active</text>
+        <text x="356" y="114" font-size="12" fill="#48524e">identity_contact</text>
+        <text x="356" y="132" font-size="12" fill="#48524e">product_catalogue · price_list</text>
+        <text x="356" y="150" font-size="12" fill="#48524e">primary_orders · order_status</text>
+        <text x="356" y="168" font-size="12" fill="#48524e">sales_summary (aggregate only)</text>
+        <text x="356" y="188" font-size="11" fill="#b3261e">never: outlets, people, visits</text>
+        <line x1="310" y1="125" x2="338" y2="125" stroke="#7a817d" marker-end="url(#m1)"/>
+        <line x1="590" y1="125" x2="562" y2="125" stroke="#7a817d" marker-end="url(#m1)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="note"><b>Three separate concepts.</b> Employee hierarchy lives on <span class="mono">memberships</span>; trade between companies lives on <span class="mono">org_relationships</span>; who covers which outlet lives on <span class="mono">customer_assignments</span>. A company can be a buyer in one relationship and a supplier in another. There is no supply-chain tree.</div>
+</section>
+
+<!-- 02 -->
+<section id="setup">
+  <div class="sh"><span class="no">02</span><h2>Organization setup</h2></div>
+  <p class="lead">The owner signs up and creates the workspace. A wizard walks through setup; partial setup is allowed, and a checklist shows what is still required before a salesperson can execute a plan.</p>
+  <div class="panel" style="padding:8px 18px 4px">
+    <div class="rail">
+      <div class="step key"><div class="dot"></div><div class="t">Organization</div><div class="d">Name, business type, location, basic settings.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Team &amp; Roles</div><div class="d">Invite employees, assign roles and reporting managers.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Customers</div><div class="d">Import or create outlets; duplicates go to review.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Products &amp; Pricing</div><div class="d">Catalogue, units, effective-dated price lists, order rules.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Territories &amp; Beats</div><div class="d">Areas, then outlet routes inside them.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Tour Plans</div><div class="d">Recurring or dated plans per salesperson.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">Go Live</div><div class="d">Field users sign in and see only their assigned work.</div></div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="panel card">
+      <h3>Required before field use</h3>
+      <ol class="flow">
+        <li>At least one active Sales Executive membership</li>
+        <li>Customers with location, assigned to that salesperson</li>
+        <li>An effective price list, if orders are enabled</li>
+        <li>An approved tour plan with items for today</li>
+      </ol>
+    </div>
+    <div class="panel card">
+      <h3>Territory, beat, tour plan: three objects</h3>
+      <ol class="flow">
+        <li><b>Territory</b>: an area <em>· MP Nagar</em></li>
+        <li><b>Beat</b>: a defined outlet route/group <em>· MP Nagar Route 1</em></li>
+        <li><b>Tour plan</b>: dated assignment with sequence and priority <em>· Rahul, Monday, 18 outlets</em></li>
+        <li>Reassignments sync to the device and are audited</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section id="connect">
+  <div class="sh"><span class="no">03</span><h2>Connected organization workflow</h2></div>
+  <p class="lead">Phase 2. A relationship links two workspaces for a defined purpose. It does not merge them, and every sharing scope is granted by the data owner and confirmed by both sides.</p>
+  <div class="panel" style="padding:8px 18px 4px">
+    <div class="rail">
+      <div class="step"><div class="dot"></div><div class="t">Find or lead</div><div class="d">Search platform orgs, or create a partner lead.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Propose</div><div class="d">Type, roles, territory/brand/product scope, owner.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Invite</div><div class="d">Invitation sent to Organization B.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Respond</div><div class="d">B accepts, rejects or requests changes.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">Confirm</div><div class="d">Both confirm details and each sharing scope.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">Active</div><div class="d">Scoped data becomes readable.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">Suspend / end</div><div class="d">Access stops; history and orders stay.</div></div>
+    </div>
+  </div>
+  <table style="margin-top:16px">
+    <thead><tr><th style="width:200px">Scope</th><th>Partner sees</th><th style="width:260px">Granted by</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">identity_contact</td><td>Name, business type, contact person, phone, address</td><td>Each side for itself</td></tr>
+      <tr><td class="mono">product_catalogue</td><td>Shared products; buyer explicitly accepts each mapping (source id ↔ local SKU)</td><td>Supplier</td></tr>
+      <tr><td class="mono">price_list</td><td>Effective-dated price lists for this relationship</td><td>Supplier</td></tr>
+      <tr><td class="mono">primary_orders</td><td>Orders between the two organizations</td><td>Seller</td></tr>
+      <tr><td class="mono">order_status</td><td>Status history and fulfilment of those orders</td><td>Seller</td></tr>
+      <tr><td class="mono">sales_summary</td><td>Agreed aggregate numbers only; no outlet, visit or employee rows</td><td>The org whose sales are summarised</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>C&amp;F agents</b> can connect as an operations participant. They are never given beats, visits or a salesperson workflow; dispatch is a later, separately validated scope.</div>
+</section>
+
+<!-- 04 -->
+<section id="day">
+  <div class="sh"><span class="no">04</span><h2>Salesperson's day</h2></div>
+  <p class="lead">Ten steps. The salesperson visits outlets and captures orders. There is no payment step: the retailer never touches the app, and receipts are an office task. Marigold dots are the moments that create evidence.</p>
+  <div class="panel" style="padding:8px 18px 4px">
+    <div class="rail">
+      <div class="step key"><div class="dot"></div><div class="t">1 Start day</div><div class="d">Attendance: time, location evidence, accuracy, permission state.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">2 Review plan</div><div class="d">Today's outlets, sequence, priority, follow-ups.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">3 Travel</div><div class="d">Navigation link. No tracking claim unless D1 = native.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">4 Check in</div><div class="d">Time, coordinates, accuracy, distance from outlet.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">5 Execute visit</div><div class="d">Outlet profile and permitted history.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">6 Outcome</div><div class="d">Order received, no order, shop closed, follow-up...</div></div>
+      <div class="step"><div class="dot"></div><div class="t">7 Capture order</div><div class="d">Catalogue, units, price list, order rules; price snapshot.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">8 Check out</div><div class="d">End time, duration; server evaluates evidence.</div></div>
+      <div class="step"><div class="dot"></div><div class="t">9 Next outlet</div><div class="d">Plan progress; remaining visits.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t">10 End day</div><div class="d">Completed, pending, skipped, review-required.</div></div>
+    </div>
+  </div>
+  <div class="lane">
+    <div class="who">Phone</div><div>Every action is queued locally first with a client UUID and device time. The screen never waits for the network.</div>
+    <div class="who">Sync</div><div>Uploads oldest first, retries with backoff (5 s, 30 s, 2 min, 10 min). State is visible: Synced, Pending, Failed. Nothing is dropped silently.</div>
+    <div class="who">Server</div><div>Upserts on the UUID, stores server time beside device time, runs <span class="mono">verify-visit</span>. Until then the visit shows <span class="st mute">Pending verification</span>.</div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section id="verify">
+  <div class="sh"><span class="no">05</span><h2>Visit verification</h2></div>
+  <p class="lead">GPS is evidence, not proof. The engine combines signals into one of four results and stores plain-language reasons. Raw evidence is kept separately and never edited. Only a manager can reject, after review.</p>
+  <div class="decide">
+    <div class="panel signals">
+      <div class="row"><span>Distance vs geofence (org or outlet radius)</span><span class="tag core">core</span></div>
+      <div class="row"><span>Outside geofence with good accuracy</span><span class="tag soft">review</span></div>
+      <div class="row"><span>Shorter than rule for outlet type</span><span class="tag soft">review</span></div>
+      <div class="row"><span>Impossible travel &gt; 120 km/h</span><span class="tag soft">review</span></div>
+      <div class="row"><span>Repeated identical coordinates</span><span class="tag soft">review</span></div>
+      <div class="row"><span>Overlapping visits</span><span class="tag soft">review</span></div>
+      <div class="row"><span>GPS accuracy &gt; 60 m</span><span class="tag weak">low conf.</span></div>
+      <div class="row"><span>Fix older than 120 s</span><span class="tag weak">low conf.</span></div>
+      <div class="row"><span>Outlet location not verified</span><span class="tag weak">low conf.</span></div>
+      <div class="row"><span>Mock location, route trail</span><span class="tag d1">D1 native</span></div>
+    </div>
+    <div class="panel" style="padding:14px">
+      <svg viewBox="0 0 720 330" width="100%" role="img" aria-label="Verification decision flow">
+        <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7a817d"/></marker></defs>
+        <g font-size="13">
+          <rect x="10" y="20" width="150" height="44" rx="4" fill="#efece4" stroke="#c9c4b7"/>
+          <text x="85" y="40" text-anchor="middle" font-weight="600" fill="#1b2320">Evidence received</text>
+          <text x="85" y="56" text-anchor="middle" font-size="11" fill="#48524e">raw rows stored</text>
+
+          <rect x="200" y="20" width="160" height="44" rx="4" fill="#fff" stroke="#1b2320"/>
+          <text x="280" y="40" text-anchor="middle" fill="#1b2320">Any review signal?</text>
+          <text x="280" y="56" text-anchor="middle" font-size="11" fill="#7a817d">contradiction or pattern</text>
+          <line x1="160" y1="42" x2="198" y2="42" stroke="#7a817d" marker-end="url(#a)"/>
+
+          <rect x="200" y="120" width="160" height="56" rx="4" fill="#fff" stroke="#1b2320"/>
+          <text x="280" y="144" text-anchor="middle" fill="#1b2320">Any weak-evidence</text>
+          <text x="280" y="162" text-anchor="middle" fill="#1b2320">signal?</text>
+          <line x1="280" y1="64" x2="280" y2="118" stroke="#7a817d" marker-end="url(#a)"/>
+          <text x="290" y="96" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">no</text>
+
+          <line x1="360" y1="42" x2="448" y2="42" stroke="#7a817d" marker-end="url(#a)"/>
+          <text x="392" y="36" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">yes</text>
+          <rect x="450" y="20" width="250" height="44" rx="4" fill="#f7ebd6" stroke="#a8690f" stroke-opacity=".35"/>
+          <text x="465" y="40" font-weight="600" fill="#a8690f">Needs Review</text>
+          <text x="465" y="56" font-size="11" fill="#48524e">manager looks; reasons shown</text>
+
+          <line x1="360" y1="148" x2="448" y2="148" stroke="#7a817d" marker-end="url(#a)"/>
+          <text x="392" y="142" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">yes</text>
+          <rect x="450" y="126" width="250" height="44" rx="4" fill="#e1e9f4" stroke="#2f5d9e" stroke-opacity=".35"/>
+          <text x="465" y="146" font-weight="600" fill="#2f5d9e">Low Confidence</text>
+          <text x="465" y="162" font-size="11" fill="#48524e">nothing suspicious, evidence weak</text>
+
+          <line x1="280" y1="176" x2="280" y2="204" stroke="#7a817d"/>
+          <line x1="280" y1="204" x2="448" y2="204" stroke="#7a817d" marker-end="url(#a)"/>
+          <text x="290" y="198" font-size="11" fill="#7a817d" font-family="IBM Plex Mono, monospace">no</text>
+          <rect x="450" y="186" width="250" height="36" rx="4" fill="#e2f0e7" stroke="#2e7a4c" stroke-opacity=".35"/>
+          <text x="465" y="209" font-weight="600" fill="#2e7a4c">Verified</text>
+
+          <line x1="20" y1="258" x2="700" y2="258" stroke="#dedad0" stroke-dasharray="4 4"/>
+          <rect x="200" y="274" width="160" height="44" rx="4" fill="#efece4" stroke="#c9c4b7"/>
+          <text x="280" y="294" text-anchor="middle" font-weight="600" fill="#1b2320">Manager override</text>
+          <text x="280" y="310" text-anchor="middle" font-size="11" fill="#48524e">reason · actor · time</text>
+          <line x1="360" y1="296" x2="448" y2="296" stroke="#7a817d" marker-end="url(#a)"/>
+          <rect x="450" y="278" width="250" height="36" rx="4" fill="#f6e1df" stroke="#b3261e" stroke-opacity=".35"/>
+          <text x="465" y="301" font-weight="600" fill="#b3261e">Rejected (or any other result)</text>
+          <text x="20" y="300" font-size="11" fill="#7a817d">new row, append-only</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <table style="margin-top:16px">
+    <thead><tr><th style="width:200px">Result</th><th>Meaning</th><th style="width:220px">Set by</th></tr></thead>
+    <tbody>
+      <tr><td><span class="st ok">Verified</span></td><td>Evidence is consistent</td><td>Engine or manager</td></tr>
+      <tr><td><span class="st warn">Needs Review</span></td><td>Evidence contradicts the visit or matches a suspicious pattern</td><td>Engine or manager</td></tr>
+      <tr><td><span class="st info">Low Confidence</span></td><td>Nothing suspicious, but evidence is weak (poor signal, indoor outlet, unverified outlet location)</td><td>Engine or manager</td></tr>
+      <tr><td><span class="st bad">Rejected</span></td><td>Reviewed and found not to have happened as recorded</td><td>Manager only</td></tr>
+      <tr><td><span class="st mute">Pending verification</span></td><td>Not yet received or evaluated by the server (sync state, not a result)</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Geofence rule.</b> Eligible when <span class="mono">distance − min(accuracy, 100 m) ≤ radius</span>. Radius comes from the outlet if set, otherwise the organization default (100 m). Duration rules are set per outlet type, not one number for every shop.</div>
+</section>
+
+<!-- 06 -->
+<section id="orders">
+  <div class="sh"><span class="no">06</span><h2>Orders and payments</h2></div>
+  <p class="lead">Two independent state machines. Order status tracks acceptance and fulfilment; payment status tracks money, recorded by Accounts / Finance. An order can be Fulfilled while Unpaid.</p>
+  <div class="panel card">
+    <div class="label">Order lifecycle</div>
+    <div class="rail">
+      <div class="step"><div class="dot"></div><div class="t"><span class="st mute">Draft</span></div><div class="d">Being prepared.</div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st info">Submitted</span></div><div class="d">In the seller's workflow.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t"><span class="st brand">Accepted</span></div><div class="d">Per configured process; buyer acknowledgement for primary orders where required.</div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st info">Processing</span></div><div class="d">Being prepared for fulfilment.</div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st warn">Partially Fulfilled</span></div><div class="d">Some quantity delivered.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t"><span class="st ok">Fulfilled</span></div><div class="d">All quantity delivered.</div></div>
+    </div>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--ink-2)"><span class="st bad">Cancelled</span> from any open state, always with a reason and history. Declined orders: <span class="dec">D8</span></p>
+  </div>
+  <div class="panel card" style="margin-top:16px">
+    <div class="label">Payment lifecycle · office only</div>
+    <div class="rail">
+      <div class="step"><div class="dot"></div><div class="t"><span class="st mute">Unpaid</span></div><div class="d">No allocations.</div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st warn">Partially Paid</span></div><div class="d">Some receipts allocated.</div></div>
+      <div class="step key"><div class="dot"></div><div class="t"><span class="st ok">Paid</span></div><div class="d">Allocations cover the total.</div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st bad">Overdue</span></div><div class="d">Balance after due date <span class="dec">D7</span></div></div>
+      <div class="step"><div class="dot"></div><div class="t"><span class="st info">Disputed / On Hold</span></div><div class="d">Set by Accounts with reason.</div></div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="panel card">
+      <h3>Order capture</h3>
+      <ol class="flow">
+        <li>Customer (or buyer organization for a primary order)</li>
+        <li>Products from the seller's authorized catalogue; unit conversions where configured</li>
+        <li>Effective price list; discounts per <span class="dec">D5</span></li>
+        <li>Validate MOQ, customer restrictions, credit/order limits if enabled</li>
+        <li>Totals; tax fields if configured; never called a GST invoice</li>
+        <li>Submit with source and owner; price snapshot on every line</li>
+      </ol>
+    </div>
+    <div class="panel card">
+      <h3>Receipt (Accounts / Finance)</h3>
+      <ol class="flow">
+        <li>Customer, amount, date, mode <em>· cash, UPI, bank, cheque</em></li>
+        <li>Reference / UTR and receiving account</li>
+        <li>Allocate to one or more orders; rest stays on account</li>
+        <li>Created by and verified by, with time</li>
+        <li>Wrong receipt is reversed, never deleted <em>· timing <span class="dec">D6</span></em></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section id="roles">
+  <div class="sh"><span class="no">07</span><h2>Roles and what each sees</h2></div>
+  <p class="lead">Roles are per membership. The retailer is not a user and has no screen. Full matrix in <span class="mono">docs/ROLES_PERMISSIONS.md</span>.</p>
+  <table>
+    <thead><tr><th style="width:200px">User</th><th>Primary screens</th><th style="width:260px">Never</th></tr></thead>
+    <tbody>
+      <tr><td>Owner / Admin</td><td>Business dashboard · setup wizard · users &amp; roles · business network · customers · products/prices · territories/beats · orders · finance summary · reports · settings</td><td>—</td></tr>
+      <tr><td>Sales Manager / Supervisor</td><td>Team dashboard · attendance · tour plans · outlet assignments · last-known field status where supported (D1) · visit review queue · orders · targets (D2) · reports</td><td>Override own visit · record receipts</td></tr>
+      <tr><td>Sales Executive</td><td>Today's Plan · outlet list · outlet profile · check-in/out · visit outcome · order creation · follow-ups · attendance · day summary</td><td>Collect payment or record receipts · set a verification result</td></tr>
+      <tr><td>Accounts / Finance</td><td>Orders/receivables · receipt entry/import · allocation · reconciliation status · outstanding · audit history</td><td>Field visits</td></tr>
+      <tr><td>Connected partner</td><td>In their own workspace: only scopes of an Active relationship</td><td>Outlets, employees, visits, attendance of the other org</td></tr>
+      <tr><td>Retailer / Shop</td><td>None. Customer record only</td><td>Login, app, portal, marketplace</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 08 -->
+<section id="data">
+  <div class="sh"><span class="no">08</span><h2>Data model</h2></div>
+  <p class="lead">Every organization-owned table carries <span class="mono">org_id</span>. People-owned rows reference a <span class="mono">membership</span> and are visible to the owner and everyone above them in that organization. Full model in <span class="mono">docs/DATABASE.md</span>.</p>
+  <div class="cols">
+    <div class="panel card">
+      <h3>Phase 1</h3>
+      <table>
+        <tbody>
+          <tr><td class="mono">organizations · org_settings</td><td>Workspace, geofence default, duration and order rules</td></tr>
+          <tr><td class="mono">profiles · memberships</td><td>One person, many orgs; role, manager, ltree path</td></tr>
+          <tr><td class="mono">roles · role_permissions</td><td>Four system roles plus custom</td></tr>
+          <tr><td class="mono">customers · customer_assignments</td><td>Status + effective dates; who covers the outlet</td></tr>
+          <tr><td class="mono">customer_duplicates_review</td><td>Possible duplicates, reviewed by a person</td></tr>
+          <tr><td class="mono">territories · beats</td><td>Area, and outlet route inside it</td></tr>
+          <tr><td class="mono">tour_plans · tour_plan_items</td><td>Dated assignment, sequence, priority</td></tr>
+          <tr><td class="mono">attendance</td><td>Start/end of day with location evidence</td></tr>
+          <tr><td class="mono">visits · visit_evidence</td><td>The visit and its raw, insert-only evidence</td></tr>
+          <tr><td class="mono">visit_verifications</td><td>Result + override history, append-only</td></tr>
+          <tr><td class="mono">products · price_lists</td><td>Seller's catalogue; effective-dated, scoped prices</td></tr>
+          <tr><td class="mono">orders · order_items</td><td>Order status, payment status, price snapshot</td></tr>
+          <tr><td class="mono">order_status_history · fulfilments</td><td>Every transition; delivered quantities</td></tr>
+          <tr><td class="mono">audit_logs</td><td>Append-only record of sensitive changes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel card">
+      <h3>Phase 2 and decision-dependent</h3>
+      <table>
+        <tbody>
+          <tr><td class="mono">org_relationships</td><td>Two orgs, roles, scope, lifecycle status</td></tr>
+          <tr><td class="mono">relationship_permissions</td><td>One row per shared scope, both sides confirm</td></tr>
+          <tr><td class="mono">relationship_events</td><td>Append-only relationship history</td></tr>
+          <tr><td class="mono">product_mappings</td><td>Source product id ↔ local SKU, accepted by receiver</td></tr>
+          <tr><td class="mono">payment_receipts · receipt_allocations</td><td>Accounts only; screens per D6</td></tr>
+          <tr><td class="mono">targets</td><td>Value targets with roll-up; phase per D2</td></tr>
+          <tr><td class="mono">location_samples · devices</td><td>Route trail and device signals; only if D1 = native</td></tr>
+          <tr><td class="mono">customer_location_requests · visit_appeals · leaves · holidays</td><td>v1.2 controls; phase per D4</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 09 -->
+<section id="road">
+  <div class="sh"><span class="no">09</span><h2>Roadmap</h2></div>
+  <p class="lead">Each phase has an exit condition. Week estimates wait for D1 (field app), D2 (targets) and D3 (Phase 1 audience), because each changes Phase 1 length.</p>
+  <div class="phases">
+    <div class="phase">
+      <div class="bar p0"></div>
+      <div class="ph"><span class="no">Phase 0</span><b>Foundation</b></div>
+      <ul>
+        <li>Close D1–D3 (and D4, D5, D7, D8)</li>
+        <li>Architecture and data model</li>
+        <li>Roles/permissions matrix</li>
+        <li>RLS with pgTAP tests</li>
+        <li>Audit strategy</li>
+        <li>Workflow specs, UX prototype</li>
+      </ul>
+      <div class="exit"><span>Exit</span>Security and core workflows reviewed before the schema is locked</div>
+    </div>
+    <div class="phase">
+      <div class="bar p1"></div>
+      <div class="ph"><span class="no">Phase 1</span><b>SFA MVP</b></div>
+      <ul>
+        <li>Sign-up and setup wizard</li>
+        <li>Users and roles</li>
+        <li>Customer master</li>
+        <li>Territories and beats</li>
+        <li>Tour plans</li>
+        <li>Attendance, check-in/out, outcomes</li>
+        <li>Verification review</li>
+        <li>Basic order capture</li>
+        <li>Dashboards</li>
+      </ul>
+      <div class="exit"><span>Exit · go-live checklist</span>One distributor runs real field sales end-to-end with a small team</div>
+    </div>
+    <div class="phase">
+      <div class="bar p2"></div>
+      <div class="ph"><span class="no">Phase 2</span><b>Connected network</b></div>
+      <ul>
+        <li>Org discovery and invitations</li>
+        <li>Relationship approval</li>
+        <li>Catalogue and price sharing</li>
+        <li>Primary order workflow</li>
+        <li>Permitted partner summaries</li>
+      </ul>
+      <div class="exit"><span>Exit</span>Two or more organizations connect without leaking private data</div>
+    </div>
+    <div class="phase">
+      <div class="bar p3"></div>
+      <div class="ph"><span class="no">Phase 3</span><b>Advanced operations</b></div>
+      <ul>
+        <li>Offline hardening</li>
+        <li>Advanced visit signals</li>
+        <li>Follow-ups</li>
+        <li>Targets (D2)</li>
+        <li>Advanced reports</li>
+        <li>Finance receipts, outstanding (D6)</li>
+        <li>Integrations</li>
+      </ul>
+      <div class="exit"><span>Exit</span>Pilot metrics and data reliability meet agreed thresholds</div>
+    </div>
+  </div>
+  <div class="later">
+    <div class="panel card"><div class="label">Later · separately validated</div><p style="margin-top:6px">C&amp;F dispatch operations · full warehouse · accounting / GST · manufacturing · retailer-facing apps · marketplace</p></div>
+    <div class="panel card"><div class="label">Never in scope</div><p style="margin-top:6px">Phone-call tracking of any kind · field payment collection · retailer logins · blanket data sharing between organizations</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="repo">
+  <div class="sh"><span class="no">10</span><h2>Repository</h2></div>
+  <p class="lead">One monorepo. Apps import shared code from <span class="mono">packages/</span>; the database changes only through new migrations.</p>
+<pre class="tree">beatline/
+├── <span class="k">apps/</span>
+│   ├── web/                    <span class="c">Next.js · owner, manager, accounts (+ field PWA if D1 = A)</span>
+│   └── mobile/                 <span class="c">React Native field app (used if D1 = B)</span>
+│       └── modules/field-guard <span class="c">Kotlin: mock GPS, root, Play Integrity, OEM battery</span>
+├── <span class="k">packages/</span>
+│   ├── types/                  <span class="c">VerificationResult, OrderStatus, PaymentStatus ...</span>
+│   ├── geo/                    <span class="c">distance + geofence maths (device and server)</span>
+│   ├── validation/             <span class="c">Zod schemas for queued events</span>
+│   ├── supabase-client/        <span class="c">typed client, generated DB types</span>
+│   └── ui/                     <span class="c">Ledger design tokens</span>
+├── <span class="k">supabase/</span>
+│   ├── migrations/             <span class="c">001 foundation … 008 audit + jobs (v1.2; see SCHEMA_CHANGES_NEEDED)</span>
+│   ├── functions/              <span class="c">verify-visit, import-customers</span>
+│   ├── tests/                  <span class="c">pgTAP</span>
+│   ├── optional/               <span class="c">demo seed</span>
+│   └── platform-admin.sql      <span class="c">Super Admin setup</span>
+├── <span class="k">docs/</span>                       <span class="c">definition, open decisions, architecture, plan, ADRs, this page</span>
+├── scripts/  agent/  seo/
+├── AGENTS.md                   <span class="c">rules for AI coding tools</span>
+└── package.json  vercel.json</pre>
+</section>
+
+<footer>Beatline · system flow · Connected SFA definition v2.1 · docs/flow.html</footer>
+</main>
+</div>
+</body>
+</html>

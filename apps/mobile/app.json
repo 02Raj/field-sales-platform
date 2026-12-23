@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Beatline",
+    "slug": "beatline",
+    "scheme": "beatline",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.beatline.field",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      ["expo-location", {
+        "isAndroidBackgroundLocationEnabled": true,
+        "isAndroidForegroundServiceEnabled": true,
+        "locationAlwaysAndWhenInUsePermission": "Beatline records your location only between punch-in and punch-out to verify customer visits."
+      }],
+      ["expo-camera", { "cameraPermission": "Beatline uses the camera to photograph the outlet during a visit." }]
+    ]
+  }
+}

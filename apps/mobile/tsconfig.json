@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-native",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@beatline/types": ["../../packages/types/src"],
+      "@beatline/geo": ["../../packages/geo/src"],
+      "@beatline/validation": ["../../packages/validation/src"],
+      "@beatline/supabase-client": ["../../packages/supabase-client/src"],
+      "@beatline/ui": ["../../packages/ui/src"]
+    }
+  },
+  "include": ["app", "src", "modules"]
+}
