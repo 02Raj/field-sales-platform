@@ -268,7 +268,7 @@ of any kind.
 ## Quick start
 
 ```bash
-nvm use                       # Node 20
+nvm use                       # Node 22 (Supabase SDK needs >= 22)
 npm install
 npx supabase start            # local Postgres, Auth, Storage (needs Docker)
 npx supabase db reset         # runs migrations + seed
