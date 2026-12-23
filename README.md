@@ -191,7 +191,7 @@ underlying visits/orders: [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
 | Supabase PostgreSQL + PostGIS | Organizations, memberships, customers, plans, visits, orders, receipts; distance/geofence |
 | Row Level Security | Organization and role access enforced in the database |
 | Supabase Storage | Visit photos and documents in private, permission-checked buckets |
-| Field app | PWA with IndexedDB **or** native Android (React Native + Kotlin): open decision **D1** |
+| Field app | PWA inside `apps/web` with IndexedDB offline cache and queue (decision D1) |
 | Vercel + GitHub | Hosting and preview/staging/production deployments |
 
 **Security baseline:** organization id on every owned record; membership and role checks in RLS and
@@ -217,16 +217,16 @@ Phase 1 ends with the go-live checklist (tenant isolation, permissions, real-fie
 offline sync, order totals and snapshots, receipts, backups and monitoring, training, support and
 rollback plan). Step-by-step plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
-### Open decisions
+### Decisions
 
-These are **not decided yet** and must not be decided in code. See [docs/OPEN_DECISIONS.md](docs/OPEN_DECISIONS.md).
+D1–D3 were closed by the final development plan ([docs/PRD/Development_Plan_Final.md](docs/PRD/Development_Plan_Final.md), issue #2):
 
-| ID | Question |
+| ID | Decision |
 | --- | --- |
-| D1 | Field app: PWA (check-in/out location only) or native Android (background route trail)? |
-| D2 | Targets: Phase 1 (basic value targets with roll-up) or Phase 3? |
-| D3 | Phase 1 audience: distributor only, or distributor + manufacturer? |
-| D4–D9 | Carried-over v1.2 controls, discounts, receipt timing, due dates, declined orders, data retention |
+| D1 | Field app is a **PWA** inside `apps/web` (location at attendance and check-in/out). No native app in Phase 1 |
+| D2 | Targets are **Phase 3** (M3.4) |
+| D3 | Phase 1 audience is **one distributor** with a small team |
+| D4–D9 | Still open: carried-over v1.2 controls, discounts, receipt timing, due dates, declined orders, data retention. See [docs/OPEN_DECISIONS.md](docs/OPEN_DECISIONS.md) |
 
 ### Not built
 
@@ -252,32 +252,144 @@ of any kind.
 
 | Path | What |
 | --- | --- |
-| `apps/web` | Next.js app for Owner/Admin, Sales Manager and Accounts/Finance (and the field app if D1 = PWA) |
-| `apps/mobile` | React Native (Expo dev client) field app for Sales Executives, used if D1 = native |
-| `apps/mobile/modules/field-guard` | Native Android (Kotlin) module: mock location, device integrity (D1 = native only) |
+| `apps/web` | Next.js app for Owner/Admin, Sales Manager and Accounts/Finance, plus the field app as a PWA under `/field` (Phase 1, story F5.1) |
+| `apps/mobile` | React Native (Expo dev client) prototype of a native field app. **Not used in Phase 1** (the field app is a PWA); kept for a later native app |
+| `apps/mobile/modules/field-guard` | Native Android (Kotlin) module: mock location, device integrity (native app only) |
 | `packages/types` | Shared domain types and enums |
 | `packages/geo` | Geofence and distance maths, shared by field app and Edge Functions |
 | `packages/validation` | Shared Zod schemas for events and payloads |
 | `packages/supabase-client` | Typed Supabase client factory |
 | `packages/ui` | Design tokens (colour, type, spacing) |
-| `supabase/` | Migrations, RLS, Edge Functions, seed, platform-admin SQL |
+| `supabase/` | Migrations, RLS, storage policies, pgTAP tests, `config.toml`; old v1 drafts in `_archive_v1/` |
 | `docs/` | Product definition, architecture, plan, database, design system, ADRs, flow.html |
 | `scripts/` | Setup and dev scripts |
 | `agent/` | Reserved for later AI features |
 
-## Quick start
+## Run the project
+
+### What you need
+
+| Tool | Needed for | Notes |
+| --- | --- | --- |
+| **Node.js 22** | everything | `.npmrc` has `engine-strict=true`, so Node 20 fails with `EBADENGINE`. `nvm install 22` then `nvm use` |
+| Git | everything | |
+| Docker Desktop | local database only | Not needed if you work against the staging Supabase project |
+| Android Studio (SDK + emulator) and JDK 17 | native mobile app only | Or a real Android phone with USB debugging |
+
+### 1. Install
 
 ```bash
-nvm use                       # Node 22 (Supabase SDK needs >= 22)
-npm install
-npx supabase start            # local Postgres, Auth, Storage (needs Docker)
-npx supabase db reset         # runs migrations + seed
-npm run db:types              # writes packages/supabase-client/src/database.types.ts
-cp .env.example apps/web/.env.local
-npm run dev:web               # http://localhost:3000
+git clone https://github.com/02Raj/field-sales-platform.git
+cd field-sales-platform
+nvm use            # reads .nvmrc -> Node 22
+npm install        # installs every workspace (web, mobile, packages) and the Supabase CLI
 ```
 
-The native field app needs an Android dev build because of native modules. See `apps/mobile/README.md`.
+### 2. Pick a database
+
+**Option A: staging Supabase (no Docker).** Easiest. Ask the project owner for access, then copy the
+values from *Dashboard → Project Settings → API Keys* into `apps/web/.env.local`:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...   # the publishable key goes in the ANON_KEY variable
+SUPABASE_SERVICE_ROLE_KEY=                         # server only, leave empty unless a task needs it
+```
+
+**Option B: local Supabase (Docker).** Your own throw-away database with the same migrations.
+
+```bash
+npm run db:start   # starts Postgres, Auth, Storage in Docker (first run downloads images)
+npm run db:reset   # applies supabase/migrations and seed.sql
+npm run db:test    # runs the pgTAP tests in supabase/tests
+npx supabase status   # shows the local API URL and keys
+```
+
+Put the local values in `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
+and the publishable/anon key from `supabase status`). `bash scripts/setup.sh` does steps 1–2 for
+option B in one go.
+
+`.env*` files are git-ignored. Never commit keys, and never put the service role key in a
+`NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable.
+
+### 3. Run the web app (admin, manager, accounts, and later the field PWA)
+
+```bash
+npm run dev:web    # http://localhost:3000
+```
+
+Today the web app shows the **Phase 0 project overview**; `/login` and the app pages redirect to it.
+Sign-in arrives with story F1.1.
+
+**Open it on a phone** (same Wi-Fi as your computer):
+
+```bash
+npm run dev -w @beatline/web -- -H 0.0.0.0   # then open http://<your-computer-IP>:3000 on the phone
+```
+
+Browsers give GPS location only on `https://` or `localhost`. For location tests on a real phone use a
+Vercel preview URL or an HTTPS tunnel such as `cloudflared tunnel --url http://localhost:3000`.
+The installable field app (`/field`) arrives with story F5.1.
+
+### 4. Run the native mobile app (optional, not part of Phase 1)
+
+Phase 1 uses the PWA field app inside `apps/web`. Run `apps/mobile` only if you are working on the
+native prototype; its screens are not connected to the new database yet.
+
+It needs an Expo **dev client** build (Expo Go will not work, because of native modules). Create
+`apps/mobile/.env`:
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co   # staging
+# Local Supabase: http://10.0.2.2:54321 on the Android emulator, http://<your-computer-IP>:54321 on a phone
+EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+```
+
+Then start an emulator (or connect a phone and check `adb devices`):
+
+```bash
+npm run android -w @beatline/mobile   # first time: builds and installs the dev client
+npm run dev:mobile                    # next times: start Metro and open the installed app
+```
+
+More in [apps/mobile/README.md](apps/mobile/README.md).
+
+### 5. Checks before a pull request
+
+These are the same checks CI runs on every PR:
+
+```bash
+npm run typecheck
+npm run lint         # web: eslint; mobile: expo lint
+npm test             # unit tests (vitest)
+npm run db:test      # database tests, needs Docker (CI always runs them)
+```
+
+If `expo lint` sets up an ESLint config inside `apps/mobile` on your machine, discard those changes
+(`git checkout apps/mobile && git clean -fd apps/mobile`); to lint only the web app run
+`npm run lint -w @beatline/web`.
+
+### Database changes
+
+```bash
+npx supabase migration new <name>   # new file in supabase/migrations; never edit an applied one
+npm run db:reset && npm run db:test # check locally (Docker)
+npm run db:types                    # or db:types:linked for the staging project
+```
+
+Every new table needs RLS **and** grants for `authenticated` in the same migration (AGENTS.md rule 19).
+Pushing to staging (`npx supabase db push --linked`) is done by the project owner after review.
+
+### Common problems
+
+| Problem | Fix |
+| --- | --- |
+| `npm error EBADENGINE` | Switch to Node 22: `nvm use` |
+| `permission denied for table …` | The migration is missing a `grant … to authenticated` (AGENTS.md rule 19) |
+| `supabase start` fails | Start Docker Desktop first; if port 54322 is busy, run `npx supabase stop` |
+| `AccessTokenRequiredError` from the Supabase CLI | Run `npx supabase login` again in your own terminal |
+| Port 3000 already in use | `npm run dev -w @beatline/web -- -p 3001` |
+| Mobile app shows "No development build" | Run `npm run android -w @beatline/mobile` once to build the dev client |
 
 ## GitHub repository
 
@@ -293,7 +405,13 @@ Keep local `.env` files and signing keys out of commits; use `.env.example` as a
 
 ## Status
 
-Scaffold. Folder structure, shared packages and app shells are in place. The database migrations
-were written for PRD v1.2 (single organization per user); the changes needed for the connected
-multi-organization model are planned in `docs/SCHEMA_CHANGES_NEEDED.md`. Feature work follows
-`docs/IMPLEMENTATION_PLAN.md`, starting with Phase 0.
+**Phase 0 – Foundation, in progress.** Backlog, epics and stories are on the GitHub project
+"Field Sales Platform – Development" (Sprint 1 – MVP, 23–29 Dec 2026).
+
+- **Database:** multi-organization foundation is live on the staging Supabase project: organizations,
+  profiles, memberships, invitations, teams, audit log, RLS, private `org-files` storage and the
+  `create_workspace()` sign-up function. 30 pgTAP tests run in CI on every pull request.
+- **Web app:** shows the Phase 0 project overview; sign-in and the setup wizard come next (M1.1).
+- **Field app:** PWA inside `apps/web`, starting with story F5.1. `apps/mobile` is a native prototype
+  kept for later.
+- **CI:** typecheck, lint, unit tests and database tests pass on `main`.
