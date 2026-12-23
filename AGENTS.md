@@ -47,3 +47,11 @@ Before writing code, read `docs/ARCHITECTURE.md`, `docs/OPEN_DECISIONS.md` and t
     day and at check-in/out, plus a background route trail only if D1 = native and the user granted
     permission. Never claim continuous tracking otherwise.
 18. **Feature folders.** New features go in `src/features/<feature>/` in each app.
+19. **Grants next to RLS.** New Supabase projects do not auto-grant table privileges, so RLS alone
+    is not enough. Every migration that creates a table in `public` must, in the same migration and
+    next to its RLS policies, `enable row level security` and `grant` to `authenticated` exactly the
+    commands its policies allow (`select`, `insert`, `update`, `delete`). Never grant to `anon`;
+    start with `revoke all on public.<table> from anon, authenticated;` because the local stack
+    may still auto-grant. Pattern: `supabase/migrations/20261223000006_api_grants.sql`.
+    `supabase/tests/schema_guard.test.sql` fails if any `public` table has RLS off, lacks a grant
+    for `authenticated`, or grants anything to `anon`.
