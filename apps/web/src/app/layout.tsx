@@ -5,10 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: `${SITE.name}: verified shop visits for distributors`, template: `%s · ${SITE.name}` },
-  description: "A mobile app that shows owners which shops their salespeople really visited, with location and photo proof.",
+  description: "Two Android apps that show distributors where their salesmen went and which shops they really visited, with location and photo proof.",
 };
 
-// Marketing website only. The product is the mobile app in apps/mobile (ADR 0011).
+// Marketing website only (privacy policy URL for the Play listing). The product is two Android apps:
+// apps/admin and apps/sales (ADR 0012).
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

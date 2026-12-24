@@ -1,6 +1,6 @@
 # ADR 0011: One mobile app for visit tracking; web is marketing only
 
-**Status:** accepted · **Date:** 2026-12-24 · **Supersedes:** [ADR 0009](0009-field-app-technology.md) (closes [D1](../OPEN_DECISIONS.md#d1-field-app-technology))
+**Status:** accepted, partly superseded by [ADR 0012](0012-two-apps-and-background-tracking.md) (two apps; background tracking on duty) · **Date:** 2026-12-24 · **Supersedes:** [ADR 0009](0009-field-app-technology.md) (closes [D1](../OPEN_DECISIONS.md#d1-field-app-technology))
 
 > Numbered 0011 because 0006 is already taken by
 > [connected organizations](0006-connected-organizations.md).

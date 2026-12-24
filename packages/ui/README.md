@@ -4,5 +4,5 @@
 and `src/index.ts`.
 
 The mobile app does not import this package. It keeps the same Ledger values in
-`apps/mobile/src/theme/`, because React Native cannot read CSS variables. When a colour changes,
+`packages/mobile-core/src/theme/`, because React Native cannot read CSS variables. When a colour changes,
 change it in both places and in `docs/DESIGN_SYSTEM.md`.

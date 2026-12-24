@@ -12,7 +12,7 @@ export default function Terms() {
         <div className={styles.prose}>
           <p className={styles.notice}>Draft placeholder. This text must be reviewed by a lawyer before launch.</p>
           <h2>The service</h2>
-          <p>{SITE.name} provides a mobile app for planning and recording shop visits by a company&apos;s sales team.</p>
+          <p>{SITE.name} provides two mobile apps for planning, tracking and verifying shop visits by a company&apos;s sales team.</p>
           <h2>Accounts</h2>
           <p>The company owner is responsible for the people they add and for keeping access up to date.</p>
           <h2>Acceptable use</h2>

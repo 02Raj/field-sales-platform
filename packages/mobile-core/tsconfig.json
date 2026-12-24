@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // React Native code: no DOM and no Node types.
+  "compilerOptions": { "jsx": "react-jsx", "lib": ["ES2022"], "types": ["jest"] },
+  "include": ["src"]
+}

@@ -9,7 +9,7 @@ To close a decision: write the choice, the date and who decided under **Decision
 
 | ID | Question | Status | Blocks |
 | --- | --- | --- | --- |
-| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | **Decided: native mobile app** (2026-12-24) | [ADR 0011](adr/0011-mobile-only-visit-tracking.md) |
+| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | **Decided: native, two apps** (2026-12-24) | [ADR 0011](adr/0011-mobile-only-visit-tracking.md), [ADR 0012](adr/0012-two-apps-and-background-tracking.md) |
 | [D2](#d2-when-do-targets-ship) | Targets: Phase 1 or Phase 3? | Open | Phase 1 scope, dashboards |
 | [D3](#d3-phase-1-audience) | Phase 1 audience: distributor only, or distributor + manufacturer? | Open | Phase 1 scope, pilot plan |
 | [D4](#d4-controls-carried-over-from-prd-v12) | Which PRD v1.2 field controls stay, and in which phase? | Open | Phase 1 visit flow, verification engine |
@@ -19,6 +19,9 @@ To close a decision: write the choice, the date and who decided under **Decision
 | [D8](#d8-declined-orders) | Does a declined order need its own state? | Open | Order state machine |
 | [D9](#d9-retention-of-location-and-visit-evidence-data) | How long are raw location and visit evidence kept? | Open | Storage, privacy notice |
 | [D10](#d10-phone-otp-login-and-dlt) | When do we add phone OTP login, and with which SMS provider (DLT registration)? | Open | Login for salespeople without email |
+| [D11](#d11-map-matching-provider) | Road distance / map matching: Google Roads, Mapbox or self-hosted OSRM? | Open | S2.2 road distance (GPS estimate works without it) |
+| [D12](#d12-minimum-geofence-radius) | Organization minimum geofence radius (recommend 20 m)? | Open | S1.3 shop radius, S1.7/S1.8 checks |
+| [D13](#d13-marketing-website-scope) | Keep the website only for the privacy policy and Play listing? | Open | apps/web scope, hosting |
 
 ---
 
@@ -51,12 +54,14 @@ permission.
 
 **Status.** Decided.
 
-**Decision.** **Native mobile app**, decided 2026-12-24 by the product owner. One React Native app
-(`apps/mobile`, Expo, Android first) for both the owner and the salesperson; `apps/web` becomes a
-marketing website. There is **no background or live location** in the first version: location is
-read at start/end of day, check-in and check-out. Native is needed for mock-location detection and
-a live camera photo. See [ADR 0011](adr/0011-mobile-only-visit-tracking.md), which supersedes
-[ADR 0009](adr/0009-field-app-technology.md). The option table above is kept for history.
+**Decision.** **Native mobile, option B**, decided 2026-12-24 by the product owner.
+[ADR 0011](adr/0011-mobile-only-visit-tracking.md) first chose one Expo app without background
+location. The Phase 1 product explanation then replaced that with **two Expo apps** on one backend:
+`apps/admin` (owner/admin/manager, no location permission) and `apps/sales` (salesman, background
+location between Start Day and End Day with a foreground-service notification). See
+[ADR 0012](adr/0012-two-apps-and-background-tracking.md), which supersedes the single-app part of
+ADR 0011; ADR 0011 superseded [ADR 0009](adr/0009-field-app-technology.md). `apps/web` is a
+marketing website (D13). The option table above is kept for history.
 
 ---
 
@@ -223,5 +228,67 @@ template. Registration takes days to weeks and needs company documents.
 
 **Recommendation.** Start DLT registration now (it is the slow part), keep A for Sprint 1, and move
 to C once the sender ID and template are approved.
+
+**Decision.** _Not decided._
+
+---
+
+## D11 Map-matching provider
+
+**Question.** Phase 1 reports "distance travelled". Straight lines between GPS points under- or
+over-count on real roads. Which service snaps the route to roads, if any?
+
+| Option | Cost | Impact |
+| --- | --- | --- |
+| A. GPS estimate only (sum of filtered point-to-point distances) | none | Works offline and now; labelled "estimated"; error grows with sparse points and bad accuracy |
+| B. Google Roads API (snap to roads) | pay per request, billed to the company's Google Cloud account | Good in Indian cities; points sent to Google; needs a server-side key in an Edge Function |
+| C. Mapbox Map Matching | pay per request after a free tier | Similar quality; points sent to Mapbox |
+| D. Self-hosted OSRM with OpenStreetMap India data | server and upkeep cost, no per-request fee | Data stays with us; someone has to run and update it |
+
+**Recommendation.** Ship **A** in S2.2 (always available, clearly labelled), and let the company
+pick B, C or D after a cost estimate on a pilot week of real routes. This is a cost decision for the
+company, not an engineering one.
+
+**Decision.** _Not decided._
+
+---
+
+## D12 Minimum geofence radius
+
+**Question.** The PRD lets the owner set a radius per shop. How small may it be?
+
+**Background.** Budget Android phones in Indian markets often report 10–30 m accuracy, worse near
+tall buildings and indoors. A 5 m radius would reject honest salesmen standing at the shop. The
+check is accuracy-aware ([VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md#accuracy-aware-geofence)),
+which helps, but cannot make 5 m reliable.
+
+| Option | Impact |
+| --- | --- |
+| A. Organization minimum 20 m (default 30 m); the admin cannot go lower | Few false rejections; owners who type 5 m get a clear warning and 20 m |
+| B. Allow down to 5 m with a warning | Owner's choice; expect many `check_in_outside_radius` failures on cheap phones |
+| C. Minimum 10 m | In between |
+
+**Recommendation.** **A:** stored as `organizations.settings.min_geofence_radius_m = 20`. The admin
+screen warns that "5 m is not reliable on most phones".
+
+**Decision.** _Not decided._
+
+---
+
+## D13 Marketing website scope
+
+**Question.** `apps/web` is a static marketing site. Do we keep it, and for what?
+
+**Background.** Google Play requires a public privacy-policy URL for any app, and the Sales app's
+background-location declaration must link to a policy that explains duty-hours tracking. A store
+listing also benefits from a support/contact page.
+
+| Option | Impact |
+| --- | --- |
+| A. Keep a minimal site: home, privacy policy, terms, contact | Satisfies Play; small upkeep; hosted on Vercel |
+| B. Grow it into a full marketing site | More content work; not needed for the pilot |
+| C. Drop it; host the policy on a third-party page | Less to maintain; weaker brand; policy changes harder to track in git |
+
+**Recommendation.** **A.** Never add login or app screens to the website (AGENTS rule 1).
 
 **Decision.** _Not decided._

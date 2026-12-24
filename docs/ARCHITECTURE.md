@@ -1,131 +1,143 @@
 # Architecture
 
-Product definition for the first version: [PRD/Visit_Tracking_Core_Features.md](PRD/Visit_Tracking_Core_Features.md).
-Decision record: [ADR 0011](adr/0011-mobile-only-visit-tracking.md) (one mobile app, web is marketing only).
-Open questions (D2–D10): [OPEN_DECISIONS.md](OPEN_DECISIONS.md).
-
-The earlier version of this document (web admin + field PWA, connected organizations, orders) is in
-git history at commit `ba9d83a`. Its multi-organization and security rules still apply and are kept
-below; the parts about the PWA, the web admin and background tracking are superseded.
+Product (source of truth for Phase 1): [PRD/Product_Explanation_Phase1.md](PRD/Product_Explanation_Phase1.md).
+Decision records: [ADR 0012](adr/0012-two-apps-and-background-tracking.md) (two apps, background
+tracking on duty), which supersedes the single-app part of [ADR 0011](adr/0011-mobile-only-visit-tracking.md).
+Schema design: [DATABASE.md](DATABASE.md). Server rules: [VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md).
+Open questions (D2–D13): [OPEN_DECISIONS.md](OPEN_DECISIONS.md).
 
 ## 1. Shape of the system
 
 ```
- Owner / manager and salesperson (same app, role decides screens)        Visitors
- ┌──────────────────────────────────────────────┐         ┌───────────────────────────┐
- │ apps/mobile  React Native, Expo SDK 58        │         │ apps/web  Next.js          │
- │  Expo Router: (auth) (owner) (sales)          │         │  marketing site only:      │
- │  SQLite outbox (offline), secure-store session│         │  landing, features,        │
- │  field-guard (Kotlin): mock location          │         │  pricing, contact, legal   │
- └──────────────────────┬───────────────────────┘         │  no login, no Supabase     │
-                        │ HTTPS · anon key + user JWT      └───────────────────────────┘
- ┌──────────────────────▼───────────────────────────────────────────────────────┐
- │ Supabase                                                                       │
- │  Auth (email + password now; phone OTP later, D10)                             │
- │  PostgreSQL + PostGIS, Row Level Security on every table, explicit grants      │
- │  Storage (private bucket for visit photos)                                     │
- │  Edge Functions: check-in / check-out (recompute distance, apply rules, flags) │
- └────────────────────────────────────────────────────────────────────────────────┘
+ Distributor (owner/admin/manager)        Salesman                              Public
+ ┌──────────────────────────────┐   ┌──────────────────────────────────┐   ┌──────────────────────┐
+ │ apps/admin  (Expo, Android)   │   │ apps/sales  (Expo, Android)       │   │ apps/web  (Next.js)   │
+ │ com.fieldsales.admin          │   │ com.fieldsales.sales              │   │ marketing site +      │
+ │ Dashboard · Team · Shops ·    │   │ Today · Visit · New shop · Summary│   │ privacy policy URL    │
+ │ Beats · Approvals · Reports   │   │ background location (foreground   │   │ for the Play listing  │
+ │ live map via Realtime         │   │ service, duty hours only)         │   │ (D13). No login.      │
+ │ no location permission        │   │ SQLite outbox, field-guard        │   └──────────────────────┘
+ └───────────────┬──────────────┘   └─────────────────┬────────────────┘
+                 │    packages/mobile-core (client, theme, auth screens, outbox)
+                 │ HTTPS · anon key + user JWT        │
+ ┌───────────────▼────────────────────────────────────▼──────────────────────────────────────────┐
+ │ Supabase                                                                                        │
+ │  Auth: email + password (phone OTP later, D10)                                                  │
+ │  Postgres + PostGIS: RLS on every table, explicit grants; location_points partitioned by month  │
+ │  RPCs / Edge Functions: start/end duty, ingest_location_batch, check_in, request_checkout_token,│
+ │    check_out, register_shop, report_unvisited, reviews; jobs: tracking gaps, day end, partitions │
+ │  Storage: private org-files bucket (shop and visit photos)                                      │
+ │  Realtime: live_locations to the Admin app                                                      │
+ └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## 2. Roles and screens
+## 2. Apps and roles
 
-| Role (`memberships.role`) | App area | Screens |
+| Role (`memberships.role`) | App | Can do |
 | --- | --- | --- |
-| owner, admin, manager | `app/(owner)` | home (planned / visited / missed), salespeople, shops, plans, visits (detail with proof), daily report |
-| sales | `app/(sales)` | today (start/end day, assigned shops), visit/[id] (check-in, photo, check-out) |
-| accounts | none yet | not used in the first version |
+| owner, admin, manager | Admin | set up salesmen, devices, shops, territories, beats; daily assignment; live map, routes, visits, photos; approve shops and review unvisited reasons; exception log; reports |
+| sales | Sales | Start/End Day (tracked while on duty), today's shops, check-in/out with photos, outcomes, unvisited reasons, new shop registration, day summary |
+| accounts | none in Phase 1 | |
 
-The redirect after login lives in `apps/mobile/src/features/auth/roleHome.ts`. The database decides
-access (RLS); hiding a screen is never the control.
+`canUseApp(app, role)` in `@beatline/mobile-core` decides which app shows screens to whom. Data access is
+decided by RLS, not by the app.
 
-## 3. Organizations and memberships
+## 3. Repository layout
 
-Unchanged from migrations 0001–0006:
+```
+apps/
+  admin/                Expo Router: (auth), (app) tabs; src/features: team, shops, beats, approvals, reports
+  sales/                Expo Router: (auth), (app) today, visit/[id], new-shop, summary
+                        src/features: attendance, tracking (background task), visits, shops
+                        modules/field-guard (Kotlin): mock location, root/emulator, Play Integrity, battery settings
+  web/                  marketing site (static)
+packages/
+  mobile-core/          Supabase client (SecureStore session), Ledger theme, auth screens, canUseApp, outbox
+  geo/                  distance and accuracy-aware geofence (also used by Edge Functions)
+  types/ validation/    shared domain types and Zod schemas
+  supabase-client/      typed client factory + generated database types
+  ui/                   web-only design tokens
+supabase/               migrations, tests (pgTAP), config
+```
 
-- Every company is a **separate workspace in the same database**. Every owned row has
-  `organization_id`; RLS checks an active membership on every read and write.
-- A **user** (one Supabase Auth account) can hold memberships in several organizations; role and
-  status live on the membership. The app runs in one active organization at a time.
-- Workspace creation and membership changes write to `audit_logs` (append-only).
+Rules: a feature folder imports from `packages/*`, its app's `src/lib` and `@beatline/mobile-core`,
+never from another feature. Shared packages compile without DOM or Node types.
 
-Connected organizations (ADR 0006) and orders/payments (ADR 0008) are later phases and are not
-built in the first version.
-
-## 4. Key decisions (details in `adr/`)
+## 4. Key decisions
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Repo | npm-workspaces monorepo | Shared types and maths between the app and Edge Functions |
-| Backend | Supabase (no custom API server) | Auth, Postgres, storage out of the box; small team |
-| Tenancy | Shared DB, organization id on every owned row, RLS + explicit grants | Isolation enforced by the database |
-| Client | One React Native app, Android first ([ADR 0011](adr/0011-mobile-only-visit-tracking.md)) | Mock-location detection, live camera, owners work from a phone |
-| Web | Marketing site only | No second client to keep in sync |
-| Location | Only at start/end of day, check-in and check-out | Battery, Android background limits, Play review, staff privacy |
-| Offline | SQLite outbox + client UUIDs ([ADR 0004](adr/0004-offline-outbox.md)) | Indian networks; no lost or duplicate visits |
-| Verification | Server recomputes distance and applies the rules table ([ADR 0005](adr/0005-server-side-verification.md)) | The phone can be tampered with |
+| Clients | Two Expo apps, Android first ([ADR 0012](adr/0012-two-apps-and-background-tracking.md)) | Background-location permission and Play review only on the Sales app |
+| Backend | Supabase, no custom API server ([ADR 0002](adr/0002-supabase-backend.md)) | Auth, Postgres, storage, realtime; small team |
+| Tenancy | One database, `organization_id` on every owned row, RLS + grants ([ADR 0003](adr/0003-tenancy-rls.md)) | Isolation enforced by the database |
+| Tracking | Foreground service of type `location`, only between Start Day and End Day | Android limits, OEM battery killers, privacy |
+| Offline | SQLite outbox, client UUIDs, `source = offline` ([ADR 0004](adr/0004-offline-outbox.md)) | Indian networks; nothing lost or duplicated; offline never shown as real-time verified |
+| Verification | Server-side, accuracy-aware geofence, 60 s checkout token ([ADR 0005](adr/0005-server-side-verification.md)) | The phone can be tampered with |
+| Device | One registered device per salesman | Stops account sharing and proxy check-ins |
+| Web | Marketing site only (D13) | Play Store needs a public privacy-policy URL |
 
-## 5. Mobile app layout
+## 5. A salesman's day (data flow)
 
-```
-apps/mobile/
-  app/                 Expo Router screens: (auth) (owner) (sales), index.tsx = role redirect
-  src/lib/             supabase.ts (session in expo-secure-store), outbox.ts, secureStorage.ts
-  src/theme/           Ledger tokens: colors, tones, spacing, IBM Plex
-  src/features/<name>/ auth, shops, plans, attendance, visits
-  src/components/      shared UI
-  modules/field-guard  Kotlin Expo module (mock location, root, emulator, Play Integrity)
-```
+1. **Start Day.** The app checks permissions (fine + background, notifications), battery
+   optimisation and that this is the registered device; gets a fresh fix; calls `start_duty()`; starts
+   the background task with the "On duty" notification.
+2. **Tracking.** The task writes points (device time, accuracy, speed, battery, `is_mock`) to the
+   local `location_buffer`; every minute, or when the network returns, a `location_batch` goes up
+   through `ingest_location_batch()`, which stores `received_at`, updates `live_locations` and raises
+   exceptions (mock, jump, speed). A server job opens `tracking_gaps` when points stop.
+3. **Check-in.** Fresh fix + in-app camera photo → `check_in()`: server distance, accuracy rule,
+   device, duty, photo. See [VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md#check-in).
+4. **Check-out.** Fresh fix → `request_checkout_token()` (60 s, single use) → photo → fresh fix →
+   `check_out()` re-verifies everything and closes the visit atomically with the outcome.
+5. **Unvisited shops.** A reason for each remaining shop → `report_unvisited()`; the office accepts
+   or rejects. A reason never marks a shop visited.
+6. **New shop.** Details + photo + current location → `register_shop()` → `pending_approval`;
+   duplicate candidates shown to the office.
+7. **End Day.** Final fix → `end_duty()`; background task stops; at day end the server marks the
+   remaining plan items `not_visited`.
 
-Rule: a feature folder may import from `packages/*`, `src/lib`, `src/theme` and `src/components`,
-never from another feature.
+## 6. Background tracking on Android
 
-Shared packages used by the app: `@beatline/geo`, `@beatline/types`, `@beatline/validation`,
-`@beatline/supabase-client`. They compile without DOM or Node types so they run in React Native.
-`@beatline/ui` is web-only.
-
-## 6. Data flow of one visit
-
-1. The salesperson starts the day: time and location are queued as an `attendance` event.
-2. At the shop the app reads a fresh fix and pre-checks the radius with `@beatline/geo` (instant
-   feedback only). `field-guard` reports mock location; if it is on, check-in is refused.
-3. The app takes a live camera photo and queues `check_in` (client UUID, device time, GPS, accuracy)
-   and `photo`.
-4. Check-out queues the outcome (order placed, follow-up needed, shop closed, owner not available,
-   not interested), an optional note, time and GPS. Only one visit can be open at a time.
-5. Sync uploads in order: attendance → check_in → photo → check_out. The server stores its own time,
-   recomputes the distance and applies the rules:
-
-| Rule | Starting value | Result |
-| --- | --- | --- |
-| Distance from shop | within 100 m | outside: blocked, or allowed with a flag (owner setting) |
-| GPS accuracy | worse than 50 m | flag "low accuracy" |
-| Visit duration | under 3 minutes | flag "short visit" |
-| Mock location | detected | check-in refused |
-| Device vs server time | gap over 10 minutes | flag "time mismatch" |
-
-6. The owner sees planned / visited / missed and every flagged visit. Nothing is deleted automatically.
+- `expo-location.startLocationUpdatesAsync` with `foregroundService` (persistent notification),
+  task registered through `expo-task-manager` at app start.
+- Interval about 30 s / 25 m (`tracking_interval_s`), high accuracy while on duty.
+- Prominent disclosure screen before asking for background location (Play policy); the Play Console
+  location declaration covers only the Sales app.
+- OEM battery killers (Xiaomi, Oppo, Vivo, Realme, some Samsung): the app guides the salesman to
+  allow autostart / "no restrictions" via `field-guard.openBatterySettings()`. Gaps that still happen
+  are recorded (`tracking_gaps`, `app_closed_during_duty`) and shown, never hidden.
+- Nothing is recorded outside a duty session. A server job closes sessions left open past the day end.
 
 ## 7. Offline baseline
 
-- Every event carries a **client-generated UUID**; server writes are idempotent upserts.
-- **Retry with backoff** (5 s, 30 s, 2 min, 10 min); after 10 failures the item shows as
-  "Not synced" on the Today screen. Nothing is dropped silently.
-- **Two clocks**: device time is stored, server time is trusted.
+- Every phone event has a client UUID; server writes are idempotent (`on conflict do nothing`;
+  location points keyed by `(session_id, recorded_at)`).
+- Upload order: duty_start → location_batch → check_in → photo → check_out → unvisited_reason /
+  new_shop / exception → duty_end. Retry with backoff; "Not synced" after 10 failures; nothing dropped.
+- Two clocks on every event; `source = offline` kept forever; offline visits are at best `verified_offline`.
 
 ## 8. Security baseline
 
-- Organization id on every owned record; RLS on every table plus explicit grants (AGENTS rule 19).
-- The app uses only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The service role
-  key exists only in Edge Functions, never in the app bundle or the website.
-- The session is stored in `expo-secure-store` (Android Keystore), not AsyncStorage.
-- A deactivated salesperson cannot sync or check in (membership status checked by RLS).
-- Photos live in a private bucket; the owner sees them through short-lived signed URLs.
+- `organization_id` on every owned row; RLS on every table plus explicit grants (AGENTS rule 19).
+- Field tables get `select` only; all writes go through security definer RPCs / Edge Functions that
+  check membership, role, registered device and open duty.
+- The apps use only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The service role
+  key lives only in Edge Functions.
+- Session in `expo-secure-store`. Photos in the private `org-files` bucket, shown through short-lived
+  signed URLs.
+- `audit_logs` for setup changes (shops, locations, radius, devices, memberships, approvals);
+  `exception_events` for field rule failures and signals. Neither can be changed by a salesman.
 
-## 9. Environments
+## 9. Phase 2 readiness
 
-| Env | Supabase | Mobile app | Website |
+Orders, pricing, payments and targets are out of Phase 1 but planned: `orders.shop_id → shops`,
+`orders.visit_id → visits` (nullable), `visit_outcome` gains `order_placed`, the same outbox and two
+clocks. See [DATABASE.md](DATABASE.md#phase-2-hooks-orders-pricing-payments-targets).
+
+## 10. Environments
+
+| Env | Supabase | Admin / Sales apps | Website |
 | --- | --- | --- | --- |
 | Local | `supabase start` (Docker) | dev client on an emulator or phone | `next dev` |
-| Staging | staging project (Singapore) | EAS `preview` build, internal testing track | Vercel preview |
-| Production | separate project (Mumbai region) | Play Store | Vercel production |
+| Staging | staging project (Singapore) | EAS `preview` builds, Play internal testing (two listings) | Vercel preview |
+| Production | separate project (Mumbai region) | Play Store (two listings) | Vercel production |

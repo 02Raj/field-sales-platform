@@ -2,7 +2,7 @@
   "name": "@beatline/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "Design tokens for the web marketing site (web only; mobile uses apps/mobile/src/theme)",
+  "description": "Design tokens for the web marketing site (web only; mobile uses packages/mobile-core/src/theme)",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {

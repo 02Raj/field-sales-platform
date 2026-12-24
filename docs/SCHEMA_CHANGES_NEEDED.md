@@ -172,4 +172,4 @@ Legend: **Add** · **Change** · **Remove**.
 | `packages/ui/src/index.ts`, `packages/ui/src/tokens.css` (StatusPill removed) | Status keys named after old visit statuses |
 | `packages/geo/src/index.ts` | Comment refers to `pending_review` |
 | ~~`apps/web/src/app/(app)/dashboard/page.tsx`, `apps/web/src/app/(app)/visits/page.tsx`~~ | Removed ([ADR 0011](adr/0011-mobile-only-visit-tracking.md)) |
-| ~~`apps/mobile/src/features/tracking/backgroundTask.ts`~~ | Removed by [ADR 0011](adr/0011-mobile-only-visit-tracking.md): no background tracking |
+| ~~`apps/mobile/src/features/tracking/backgroundTask.ts`~~ | Removed by ADR 0011; background tracking returns in `apps/sales/src/features/tracking/locationTask.ts` ([ADR 0012](adr/0012-two-apps-and-background-tracking.md)) |

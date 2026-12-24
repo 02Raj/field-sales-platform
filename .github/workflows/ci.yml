@@ -5,7 +5,7 @@ on:
     branches: [main]
 
 jobs:
-  # Marketing site (apps/web).
+  # Marketing site (apps/web): privacy policy URL for the Play listing.
   web:
     runs-on: ubuntu-latest
     steps:
@@ -17,23 +17,46 @@ jobs:
       - run: npm run typecheck -w @beatline/web
       - run: npm run build -w @beatline/web
 
-  # The product app (apps/mobile) and the shared packages it uses.
-  mobile:
+  # Shared packages: plain TS packages (vitest) and mobile-core (jest-expo).
+  mobile-core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Shared packages (typecheck + vitest)
-        run: |
-          npm run typecheck -w @beatline/geo -w @beatline/types -w @beatline/validation -w @beatline/supabase-client -w @beatline/ui
-          npm test
-      - run: npm run typecheck -w @beatline/mobile
-      - run: npm run lint -w @beatline/mobile
-      - run: npm run test -w @beatline/mobile -- --ci
+      - run: npm run typecheck -w @beatline/geo -w @beatline/types -w @beatline/validation -w @beatline/supabase-client -w @beatline/ui -w @beatline/mobile-core
+      - run: npm test
+      - run: npm run test -w @beatline/mobile-core -- --ci
+
+  # Admin / Distributor app (no background location).
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck -w @beatline/admin
+      - run: npm run lint -w @beatline/admin
+      - run: npm run test -w @beatline/admin -- --ci
       - name: expo-doctor
-        working-directory: apps/mobile
+        working-directory: apps/admin
+        run: npx --yes expo-doctor
+
+  # Salesman app (background location, field-guard, outbox).
+  sales:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck -w @beatline/sales
+      - run: npm run lint -w @beatline/sales
+      - run: npm run test -w @beatline/sales -- --ci
+      - name: expo-doctor
+        working-directory: apps/sales
         run: npx --yes expo-doctor
 
   database:

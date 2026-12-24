@@ -1,11 +1,386 @@
 # Database
 
-PostgreSQL (Supabase) with PostGIS and ltree. All schema lives in `supabase/migrations/`.
-This document is the **target model** for the connected SFA product. The current migrations were
-written for PRD v1.2; the gap is listed in [SCHEMA_CHANGES_NEEDED.md](SCHEMA_CHANGES_NEEDED.md).
-Open decisions (D1–D9) are in [OPEN_DECISIONS.md](OPEN_DECISIONS.md).
+PostgreSQL 17 (Supabase) with PostGIS. All schema lives in `supabase/migrations/`.
+
+- **Part 1: Phase 1 design.** Tables for [PRD/Product_Explanation_Phase1.md](PRD/Product_Explanation_Phase1.md)
+  and [ADR 0012](adr/0012-two-apps-and-background-tracking.md). **Design only:** none of these tables
+  exist yet. Each lands in its own story migration with RLS, grants (AGENTS rule 19) and pgTAP tests.
+- **Part 2: long-term model** (v2.1 plan) for Phase 2+, kept below.
+
+Server rules that use these tables: [VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md).
+
+---
+
+# Part 1: Phase 1 design
+
+## What exists today (migrations 0001–0006, on staging)
+
+`organizations` (with `settings jsonb`), `profiles`, `memberships` (role `owner | admin | manager | sales | accounts`,
+status `invited | active | inactive`), `invitations`, `teams`, `team_members`, `audit_logs` (append-only,
+written by triggers), private storage bucket `org-files` (paths start with the organization id),
+helpers `private.is_member(org)` and `private.has_role(org, roles[])`, `create_workspace()`.
+Migration 0007 (`organizations.location`, invitation tokens, `accept_invitation`) is in the repo but
+not on staging.
+
+## Conventions
+
+| Rule | Example |
+| --- | --- |
+| Every organization-owned row has `organization_id uuid not null` (FK, `on delete cascade`) | `shops.organization_id` |
+| A salesman is referenced by **membership**, not by auth user: `salesman_id uuid references memberships(id)` | deactivating the membership stops everything |
+| Rows created on the phone use a **client UUID** primary key (idempotency key); writes are `on conflict (id) do nothing` | `visits.id`, `duty_sessions.id` |
+| Device events store **two clocks**: `*_at_device` (phone) and `*_at_server` (`now()` on receipt). Only server time is trusted | `check_in_at_device`, `check_in_at_server` |
+| Every phone-created row has `source text check (source in ('online','offline'))` | offline rows are never shown as real-time verified |
+| Locations are `geography(Point, 4326)`; accuracy in metres as `real` | `shops.location` |
+| Status columns are Postgres enums | `shop_status`, `plan_item_status` |
+| Nothing a salesman submits is updated or deleted by the salesman afterwards | corrections are new rows or office actions, audited |
+| Field writes go through **security definer RPCs / Edge Functions**, not direct table inserts | `authenticated` gets `select` only on field tables |
+| Report dates are computed in the organization's `time_zone` (default `Asia/Kolkata`) | `duty_sessions.duty_date` |
+
+Roles used in policies: **office** = `owner, admin, manager` (`private.has_role(org, '{owner,admin,manager}')`);
+**salesman** = `sales`. A planned helper `private.my_membership(org)` returns the caller's active membership id.
+
+### Organization settings (`organizations.settings` jsonb)
+
+| Key | Default | Used by |
+| --- | --- | --- |
+| `min_geofence_radius_m` | 20 | lowest radius a shop may have (D12) |
+| `default_geofence_radius_m` | 30 | new shops |
+| `max_accuracy_m` | 50 | readings worse than this are rejected for check-in/out |
+| `accuracy_credit_cap_m` | 20 | most accuracy credit given in the geofence test |
+| `tracking_interval_s` | 30 | expected point interval on duty |
+| `gap_threshold_s` | 300 | no points for longer than this = tracking gap |
+| `short_visit_s` | 120 | "very short visit" signal |
+| `long_stay_s` | 3600 | "unusually long stay" signal |
+| `max_speed_kmh` | 120 | impossible-speed signal |
+| `clock_skew_s` | 600 | device vs server time gap that raises a timestamp signal |
 
 ## Entity map
+
+```
+organizations ─┬─ memberships (role, status) ── devices (one active per salesman)
+               │        │
+               │        ├── duty_sessions ── location_points (partitioned by month)
+               │        │        │        └─ tracking_gaps
+               │        │        └── live_locations (one row per salesman, for the live map)
+               │        │
+               ├─ territories ── beats ── beat_shops ── shops (status, location, radius, photo)
+               │                                         └─ duplicate_of → shops
+               ├─ visit_plans (salesman × date) ── visit_plan_items (shop, status)
+               │                                         ├── visits (check-in / check-out evidence)
+               │                                         │      └── checkout_tokens (60 s, single use)
+               │                                         └── unvisited_reasons (review)
+               ├─ exception_events (failure | signal)
+               └─ audit_logs (existing)
+          Phase 2: orders ── order_items   (orders.visit_id → visits, orders.shop_id → shops)
+```
+
+## Tables
+
+### territories
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | `gen_random_uuid()` |
+| `organization_id` | uuid FK | |
+| `name` | text | 2–120 chars |
+| `status` | `active | inactive` | |
+| `created_at`, `updated_at` | timestamptz | |
+
+Keys and indexes: unique `(organization_id, lower(name))`.
+RLS: read `is_member`; insert/update office only. No delete (set inactive).
+
+### beats
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `organization_id` | uuid FK | |
+| `territory_id` | uuid FK territories | |
+| `name` | text | e.g. "MP Nagar" |
+| `default_salesman_id` | uuid FK memberships, null | used to prefill daily assignment |
+| `status` | `active | inactive` | |
+
+Keys: unique `(territory_id, lower(name))`. Index `(organization_id, territory_id)`.
+RLS: read `is_member`; write office only.
+
+### beat_shops
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `beat_id` | uuid FK beats | PK part |
+| `shop_id` | uuid FK shops | PK part |
+| `organization_id` | uuid FK | same org as both sides (check in a trigger) |
+| `sequence` | int | visiting order |
+
+PK `(beat_id, shop_id)`. Index `(shop_id)`. RLS: read `is_member`; write office only.
+
+### shops
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | client UUID when registered from the Sales app |
+| `organization_id` | uuid FK | |
+| `name`, `owner_name`, `phone`, `address`, `area` | text | phone normalised to 10 digits for matching |
+| `territory_id` | uuid FK, null | |
+| `location` | geography(Point) | reference point for every visit |
+| `location_accuracy_m` | real, null | accuracy when captured |
+| `geofence_radius_m` | int | `>= settings.min_geofence_radius_m` (trigger), default `default_geofence_radius_m` |
+| `photo_path` | text | `org-files/{org}/shops/{id}/photo.jpg` |
+| `status` | `shop_status`: `pending_approval | approved | rejected | inactive` | |
+| `created_by` | uuid FK auth.users | |
+| `created_via` | `admin | field` | |
+| `duplicate_of` | uuid FK shops, null | set by the office when rejecting a duplicate |
+| `reviewed_by`, `reviewed_at`, `review_note` | | approval decision |
+| `created_at`, `updated_at` | timestamptz | |
+
+Indexes: GiST `(location)`; `(organization_id, status)`; `(organization_id, phone)`;
+trigram `lower(name)` (needs `pg_trgm`) for duplicate search.
+
+RLS:
+- office: read and update all shops of the org; set status, location, radius.
+- salesman: read **approved** shops in their own plans or beats, and shops they created.
+- Salesmen never update `location` of an approved shop (PRD 10). Enforced by not granting `update`
+  to the salesman path; registration goes through `register_shop()` (status forced to
+  `pending_approval`, `created_by = auth.uid()`).
+
+Duplicate detection (`find_shop_duplicates(org, name, phone, location)`): candidates with the same
+normalised phone, **or** within 50 m and name similarity ≥ 0.5 (`pg_trgm`). Shown to the office on
+the approval screen; never merged automatically. Location changes are audited (`audit_logs`).
+
+### devices
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `organization_id` | uuid FK | |
+| `salesman_id` | uuid FK memberships | |
+| `device_key` | text | per-install id from `field-guard.getDeviceId()` |
+| `model`, `os_version`, `app_version` | text | |
+| `status` | `active | revoked` | |
+| `bound_at`, `bound_by` | | |
+| `revoked_at`, `revoked_by`, `revoke_reason` | | |
+| `last_seen_at` | timestamptz | |
+
+Keys: unique `(salesman_id) where status = 'active'` (one registered device per salesman);
+unique `(organization_id, device_key) where status = 'active'` (one phone is not shared by two salesmen).
+
+Binding rules:
+1. First sign-in on the Sales app with no active device binds that phone automatically (audited).
+2. Sign-in from another phone while a device is active: login works, but duty and visit RPCs refuse
+   with "This phone is not registered", and an `unregistered_device` exception is logged.
+3. Only the office can revoke a device and approve the new one (lost phone, new phone).
+4. Reinstalling the app creates a new `device_key`: it counts as a new phone.
+
+RLS: salesman reads own; office reads and updates the org's devices. Inserts only through `bind_device()`.
+
+### duty_sessions
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | client UUID |
+| `organization_id` | uuid FK | |
+| `salesman_id` | uuid FK memberships | |
+| `device_id` | uuid FK devices | |
+| `duty_date` | date | in the org time zone |
+| `started_at_device`, `started_at_server` | timestamptz | |
+| `start_location`, `start_accuracy_m` | geography, real | |
+| `ended_at_device`, `ended_at_server` | timestamptz, null | |
+| `end_location`, `end_accuracy_m` | geography, real, null | |
+| `end_reason` | `manual | auto_day_end | admin` | |
+| `status` | `open | closed` | |
+| `source` | `online | offline` | |
+
+Keys: unique `(salesman_id) where status = 'open'` (one open duty at a time);
+index `(organization_id, duty_date)`, `(salesman_id, duty_date)`.
+RLS: salesman reads own; office reads all. Writes via `start_duty()` / `end_duty()`; a server job
+closes sessions left open past midnight (`auto_day_end`) and logs it.
+
+### location_points
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `session_id` | uuid FK duty_sessions | |
+| `organization_id` | uuid | |
+| `salesman_id` | uuid | |
+| `recorded_at` | timestamptz | **device** time of the fix |
+| `received_at` | timestamptz | **server** time, `default now()` |
+| `location` | geography(Point) | lat/lng |
+| `accuracy_m`, `speed_mps`, `heading` | real | |
+| `battery_pct` | smallint, null | |
+| `is_mock` | boolean | from Android `isMock` / field-guard |
+| `source` | `online | offline` | |
+
+Partitioning: `partition by range (recorded_at)`, one partition per month, created ahead by a
+`pg_cron` job; old partitions dropped or summarised per D9. PK `(session_id, recorded_at)`, which
+includes the partition key and also gives idempotency: a re-sent batch does not duplicate.
+Indexes: `(salesman_id, recorded_at)`; BRIN on `received_at`.
+Writes: only `ingest_location_batch(session_id, points jsonb)` (checks session is the caller's, open,
+device matches; rejects points outside the session's time window; logs mock or impossible-speed
+points to `exception_events`). RLS: salesman reads own; office reads all. No update/delete.
+
+Volume: 100 salesmen × 10 h × 120 points/h ≈ 120,000 rows per org per day.
+
+### live_locations
+
+One row per salesman for the live map: `salesman_id` PK, `organization_id`, `session_id`,
+`location`, `accuracy_m`, `recorded_at`, `received_at`, `battery_pct`. Upserted by
+`ingest_location_batch` with the newest point; published through Supabase Realtime to the Admin
+app. RLS: office reads; nobody writes directly.
+
+### tracking_gaps
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `organization_id`, `salesman_id`, `session_id` | uuid | |
+| `gap_start`, `gap_end` | timestamptz | `gap_end` null while open |
+| `reason` | `no_points | permission_revoked | gps_off | app_killed | offline | unknown` | |
+| `detected_by` | `server | device` | |
+
+Created by a server job (every 5 minutes, sessions with no point for `gap_threshold_s`) and by
+device events (permission or GPS turned off). Index `(session_id, gap_start)`.
+RLS: salesman reads own; office reads all; writes server only.
+
+### visit_plans and visit_plan_items
+
+`visit_plans`: `id`, `organization_id`, `salesman_id`, `plan_date` (date), `beat_id` (null),
+`created_by`, `created_at`. Unique `(salesman_id, plan_date)`.
+
+`visit_plan_items`:
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `plan_id` | uuid FK visit_plans | |
+| `organization_id` | uuid | |
+| `shop_id` | uuid FK shops | approved shops only |
+| `sequence` | int | |
+| `status` | `plan_item_status`: `pending | visited | visited_not_verified | not_visited` | |
+| `visit_id` | uuid FK visits, null | the visit that settled it |
+
+Unique `(plan_id, shop_id)`. Index `(organization_id, status)`.
+Status is set **only by the server**: a verified closed visit → `visited`; a closed visit that did not
+pass verification or was offline → `visited_not_verified`; day end with no visit → `not_visited`.
+A reason never changes the status (PRD 11).
+RLS: salesman reads own plan; office reads and writes plans and items. Salesmen cannot add, remove or
+reorder items.
+
+### visits
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | client UUID (idempotency key) |
+| `organization_id`, `salesman_id`, `shop_id` | uuid | |
+| `plan_item_id` | uuid, null | null for an unplanned visit |
+| `session_id` | uuid FK duty_sessions | a visit needs an open duty |
+| `device_id` | uuid FK devices | |
+| `check_in_at_device`, `check_in_at_server` | timestamptz | |
+| `check_in_location`, `check_in_accuracy_m`, `check_in_distance_m` | | distance computed **by the server** |
+| `check_in_photo_path` | text | required |
+| `check_out_at_device`, `check_out_at_server` | timestamptz, null | |
+| `check_out_location`, `check_out_accuracy_m`, `check_out_distance_m` | | |
+| `check_out_photo_path` | text, null | required to close |
+| `duration_s` | int, generated | `check_out_at_server - check_in_at_server` |
+| `outcome` | `visit_outcome`: `order_not_given | shop_closed | owner_not_available | customer_refused | stock_available | rescheduled | other` | PRD 9; Phase 2 adds `order_placed` |
+| `outcome_note` | text | required for `other` |
+| `device_info` | jsonb | model, OS, app version, is_mock, rooted/emulator signals |
+| `source` | `online | offline` | |
+| `status` | `open | closed | abandoned` | |
+| `verification_result` | `verified | verified_offline | not_verified` | set by the server only |
+| `verification_reasons` | text[] | plain codes, e.g. `low_accuracy`, `checkout_outside_radius` |
+
+Keys: unique `(salesman_id) where status = 'open'` (one open visit at a time).
+Indexes: `(organization_id, check_in_at_server)`, `(shop_id, check_in_at_server)`, `(session_id)`.
+Writes: `check_in()`, `request_checkout_token()`, `check_out()` (Edge Function / RPC). Grants: `select`
+only. RLS: salesman reads own; office reads all. No update/delete by anyone except the server.
+Photos: `org-files/{org}/visits/{visit_id}/check_in.jpg` and `check_out.jpg`.
+
+### checkout_tokens
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `token_hash` | text unique | sha256 of the token; the raw token goes only to the phone |
+| `visit_id` | uuid FK visits | |
+| `organization_id`, `salesman_id` | uuid | |
+| `issued_at`, `expires_at` | timestamptz | `expires_at = issued_at + 60 s` |
+| `issue_location`, `issue_accuracy_m`, `issue_distance_m` | | the fresh fix that earned the token |
+| `used_at` | timestamptz, null | set in the same transaction that closes the visit |
+
+Single use, short-lived (see [VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md#check-out-flow)).
+No grants to `authenticated` at all: only the server functions read or write it. Expired rows are
+deleted by a daily job (the visit keeps the evidence).
+
+### unvisited_reasons
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | client UUID |
+| `organization_id`, `salesman_id` | uuid | |
+| `plan_item_id` | uuid FK, unique | one reason per item |
+| `reason` | enum: `shop_closed | owner_not_available | route_blocked | time_ran_out | instructed_by_office | other` | |
+| `note` | text | required for `other` |
+| `reported_at_device`, `reported_at_server` | timestamptz | |
+| `location`, `accuracy_m` | null | where the salesman was when reporting |
+| `source` | `online | offline` | |
+| `review_status` | `pending | accepted | rejected` | |
+| `reviewed_by`, `reviewed_at`, `review_note` | | office decision |
+
+RLS: salesman inserts through `report_unvisited()` for own pending/not-visited items and reads own;
+office reads and reviews (`review_unvisited()`). Accepting a reason does **not** mark the shop visited.
+
+### exception_events
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | client UUID when raised on the phone |
+| `organization_id`, `salesman_id` | uuid | |
+| `session_id`, `visit_id`, `shop_id` | uuid, null | context |
+| `type` | `exception_type` enum (list in [VERIFICATION_ENGINE.md](VERIFICATION_ENGINE.md#exception-types)) | |
+| `severity` | `failure | signal` | failure = a rule blocked something; signal = worth a look, not proof |
+| `occurred_at_device` | timestamptz, null | |
+| `detected_at_server` | timestamptz | |
+| `source` | `online | offline | server` | |
+| `details` | jsonb | distance, accuracy, speed, etc. |
+| `acknowledged_by`, `acknowledged_at`, `ack_note` | | office only |
+
+Append-only (only the acknowledge columns change, through `acknowledge_exception()`).
+Indexes: `(organization_id, detected_at_server desc)`, `(salesman_id, detected_at_server)`, `(type)`.
+RLS: office reads all; salesman reads nothing here (they see their own blocked actions in the app).
+
+## Reports
+
+Daily, weekly and monthly reports are SQL views / RPCs over `duty_sessions`, `visits`,
+`visit_plan_items`, `unvisited_reasons`, `tracking_gaps`, `exception_events` and a per-session
+distance summary (`session_distance`: filtered GPS distance now, road distance after D11).
+Materialise per day once an organization has more than ~100 salesmen.
+
+## Phase 2 hooks (orders, pricing, payments, targets)
+
+Phase 1 must not block Phase 2:
+
+- `shops` is the customer master. Phase 2 `orders.shop_id` references `shops(id)`; no separate
+  `customers` table.
+- `orders.visit_id uuid null references visits(id)`: an order may be taken during a visit (many
+  orders per visit) or entered by the office without one. Visits get **no** order columns.
+- `visit_outcome` gains `order_placed` with `alter type ... add value` (non-breaking).
+- `products`, `price_lists`, `order_items` (price snapshot), `payment_receipts` follow Part 2 and
+  ADR 0008. Salesmen never record payments (ADR 0010).
+- Targets reference `memberships` and `territories`/`beats`, which already exist in Phase 1.
+- Everything keeps `organization_id`, client UUIDs and two clocks, so offline order capture uses the
+  same outbox.
+
+---
+
+# Part 2: long-term model (v2.1 plan)
+
+This part is the earlier **long-term model** for the connected SFA product (v2.1 plan). Where it
+conflicts with the Phase 1 design above (for example `customers` vs `shops`, `org_id` vs
+`organization_id`, `location_samples` vs `location_points`), **Phase 1 wins**. Kept for Phase 2+
+(orders, pricing, payments, connected organizations).
+
+### Entity map (long-term)
 
 ```
 auth.users ── profiles (one per person)
@@ -43,7 +418,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
    └── audit_logs (append-only)
 ```
 
-## Conventions
+### Conventions (long-term)
 
 | Rule | Example |
 | --- | --- |
@@ -56,9 +431,9 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | Money is `numeric(14,2)` in the seller's currency (INR) | `orders.grand_total` |
 | Dates for reports are computed in `Asia/Kolkata` | see [KPI_DEFINITIONS.md](KPI_DEFINITIONS.md) |
 
-## Tables by area
+### Tables by area (long-term)
 
-### Organizations, people and access
+#### Organizations, people and access
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -71,7 +446,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | `org_settings` | `org_id`, `default_geofence_m`, `visit_duration_rules` jsonb (min minutes per customer type), `order_approval` (none, manager, office), `credit_limit_check` bool, `discount_policy` (D5) | One row per organization. |
 | `devices` | `membership_id`, `device_id`, `is_active` | Phase per D4; integrity signals only if D1 = native. |
 
-### Connected organizations
+#### Connected organizations
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -79,7 +454,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | `relationship_permissions` | `relationship_id`, `granting_org_id`, `scope` (identity_contact, product_catalogue, price_list, primary_orders, order_status, sales_summary), `confirmed_by_a`, `confirmed_by_b`, `granted_at`, `revoked_at` | Each scope is granted by the organization that owns the data, and is effective only when both sides confirmed and the relationship is `active`. |
 | `relationship_events` | `relationship_id`, `actor_membership_id`, `org_id` (actor's org), `type` (lead_created, invited, accepted, rejected, changes_requested, confirmed, permission_granted, permission_revoked, suspended, resumed, ended), `payload`, `created_at` | Append-only history of the relationship. |
 
-### Territory, beats and plans
+#### Territory, beats and plans
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -89,7 +464,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | `tour_plans` | `id`, `org_id`, `assignee_membership_id`, `kind` (recurring, dated), `recurrence` jsonb (weekdays / frequency), `period_start`, `period_end`, `status` (draft, approved, cancelled), `version`, `approved_by`, `approved_at` | The **dated assignment** of work. Changes bump `version` and are audited. |
 | `tour_plan_items` | `id`, `org_id`, `tour_plan_id`, `plan_date`, `beat_id` (nullable), `customer_id`, `sequence`, `priority` (high, normal, low), `status` (planned, completed, skipped, missed, cancelled, reassigned, not_required (D4)), `skip_reason`, `reassigned_to_item_id` | One row per outlet per day, materialised from the plan. This is what "planned outlets" counts. |
 
-### Customers
+#### Customers
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -98,7 +473,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | `customer_duplicates_review` | `org_id`, `customer_id`, `candidate_customer_id`, `signals` jsonb (phone, name, address, distance), `status` (open, not_duplicate, merged), `reviewed_by`, `reviewed_at` | Only inside one organization. A person decides; never auto-merged. |
 | `customer_location_requests` | as today | First-location capture and corrections (D4). |
 
-### Field execution
+#### Field execution
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -109,7 +484,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 | `visit_verifications` | `id`, `visit_id`, `result` (verified, needs_review, low_confidence, rejected), `reasons` jsonb (code + plain text), `engine_version`, `decided_by` (engine, manager), `actor_membership_id`, `override_reason`, `created_at` | **Append-only.** The latest row is the current result. Every manager override is a new row with reason, actor and time. |
 | `visit_appeals` | as today | D4. |
 
-### Products and pricing
+#### Products and pricing
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -122,7 +497,7 @@ organizations ───┼── memberships (user × org, role, manager, path l
 Price resolution, most specific first: customer → relationship → customer category → default,
 effective on the order date. Rules: [ORDERS_AND_PAYMENTS.md](ORDERS_AND_PAYMENTS.md).
 
-### Orders, fulfilment and payments
+#### Orders, fulfilment and payments
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
@@ -143,7 +518,7 @@ visit_verification_result  verified · needs_review · low_confidence · rejecte
 
 `disputed` is shown as "Disputed / On Hold". State machines: [ADR 0008](adr/0008-order-and-payment-state-machines.md).
 
-### Other
+#### Other
 
 | Table | Notes |
 | --- | --- |
@@ -151,14 +526,14 @@ visit_verification_result  verified · needs_review · low_confidence · rejecte
 | `leaves`, `holidays` | Plan items on approved leave/holiday become `not_required` (D4). |
 | `audit_logs` | `org_id`, `actor_id`, `action`, `entity`, `entity_id`, `before`, `after`, `created_at`. Written by triggers and security-definer functions only. No update or delete for anyone. |
 
-## Hierarchy with ltree
+### Hierarchy with ltree (long-term)
 
 `memberships.path` stores the chain of ancestor memberships inside one organization, e.g.
 `m_owner.m_mgr.m_exec1`. "Everyone under me" = `where path <@ my_path(org_id)`. A trigger rebuilds
 paths when a manager changes. `reporting_history` keeps who reported to whom for past periods.
 Paths never cross organizations.
 
-## RLS model
+### RLS model (long-term)
 
 RLS is on for every table. Helper functions are `security definer`, `stable`, with a fixed
 `search_path`:
@@ -171,7 +546,7 @@ RLS is on for every table. Helper functions are `security definer`, `stable`, wi
 | `can_see_member(org, membership)` | Caller has `team.view_all` in `org`, or the membership is the caller or below the caller |
 | `has_relationship_scope(owner_org, partner_org, scope)` | An `active` relationship exists between the two orgs and `owner_org` has granted `scope`, confirmed by both sides, not revoked |
 
-### Single-organization data
+#### Single-organization data
 
 | Table group | Read | Write |
 | --- | --- | --- |
@@ -188,7 +563,7 @@ The **active organization** comes from the request (`x-org-id` header set by the
 app, validated against `memberships`). Every policy checks the row's `org_id` against the caller's
 memberships, so a forged header cannot reach another organization.
 
-### Shared relationship data
+#### Shared relationship data
 
 Connected organizations see each other's data only through these paths, and only while the
 relationship is `active`:
@@ -210,7 +585,7 @@ On **suspend** or **end**, `has_relationship_scope` returns false immediately: t
 reading shared data. Rows that already exist (primary orders both sides took part in, relationship
 events) stay readable to both sides as historical records via `relationship.view`.
 
-### Tests (pgTAP, `supabase/tests/`)
+#### Tests (pgTAP, `supabase/tests/`)
 
 - A member of org B sees nothing from org A without a relationship.
 - With an Active relationship and only `product_catalogue` granted, org B sees A's shared products
@@ -221,7 +596,7 @@ events) stay readable to both sides as historical records via `relationship.view
   cannot insert a payment receipt.
 - A manager sees their subtree, including after a transfer, and nothing of a peer's team.
 
-## Volume planning
+### Volume planning (long-term)
 
 If D1 = native: 500 executives × 10 h × 12 points/h ≈ 60,000 location rows per org per day.
 Monthly partitions + index on `(membership_id, recorded_at)`. Retention per D9.
