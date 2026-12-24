@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AuthFrame } from "@/components/auth-frame/AuthFrame";
-import { AcceptInvitationForm } from "@/features/auth/components/forms";
+// import { AcceptInvitationForm } from "@/features/auth/components/forms";
 import { signOut } from "@/features/auth/actions";
 import { ROLE_LABEL, type Role } from "@/lib/auth/roles";
 import { getUser } from "@/lib/auth/session";
@@ -68,7 +68,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
       lede={<>You are invited as <strong>{ROLE_LABEL[invite.role as Role] ?? invite.role}</strong>. The invitation expires on {new Date(invite.expires_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}.</>}
       footer={signOutLink}
     >
-      <AcceptInvitationForm token={token} />
+      {/* <AcceptInvitationForm token={token} /> */}
+      <p>Invitation acceptance is temporarily disabled.</p>
     </AuthFrame>
   );
 }

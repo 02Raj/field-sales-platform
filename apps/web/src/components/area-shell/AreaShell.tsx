@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { signOut, setActiveOrganization } from "@/features/auth/actions";
+import { signOut /*, setActiveOrganization */ } from "@/features/auth/actions";
 import { ROLE_LABEL, type CurrentMembership } from "@/lib/auth/roles";
-import { getMembershipChoice, getUser } from "@/lib/auth/session";
+import { /* getMembershipChoice, */ getUser } from "@/lib/auth/session";
 import styles from "./area-shell.module.css";
 
 export interface NavItem { href: string; label: string }
 
-/** Lets users with several active memberships change the organization the app runs in. */
+/** Temporarily commented out — setActiveOrganization UI and service disabled. */
+/*
 async function OrgSwitcher({ current }: { current: CurrentMembership }) {
   const { all } = await getMembershipChoice();
   if (all.length < 2) return null;
@@ -24,6 +25,7 @@ async function OrgSwitcher({ current }: { current: CurrentMembership }) {
     </form>
   );
 }
+*/
 
 function SignOut() {
   return (
@@ -44,7 +46,7 @@ export async function AreaShell({ current, nav, children }: { current: CurrentMe
           <div className={styles.orgLabel}>Organization</div>
           <div className={styles.orgName}>{current.organization.name}</div>
           <div className={styles.role}>{ROLE_LABEL[current.role]}</div>
-          <OrgSwitcher current={current} />
+          {/* <OrgSwitcher current={current} /> */}
         </div>
         <nav className={styles.nav}>
           {nav.map((item) => (
@@ -75,7 +77,7 @@ export async function FieldShell({ current, children }: { current: CurrentMember
       </header>
       <main className={styles.mobileMain}>{children}</main>
       <div className={styles.mobileTools}>
-        <OrgSwitcher current={current} />
+        {/* <OrgSwitcher current={current} /> */}
       </div>
     </div>
   );

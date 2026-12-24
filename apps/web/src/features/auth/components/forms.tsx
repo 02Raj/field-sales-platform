@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Field, FormAlert, SubmitButton } from "@/components/form/controls";
 import styles from "@/components/form/form.module.css";
 import {
-  acceptInvitation,
+  // acceptInvitation,
   createWorkspace,
   requestPasswordReset,
   signIn,
@@ -140,6 +140,7 @@ export function WorkspaceForm({
   );
 }
 
+/* Temporarily commented out — acceptInvitation UI and service disabled.
 export function AcceptInvitationForm({ token }: { token: string }) {
   const [state, action] = useActionState<FormState, FormData>(acceptInvitation, {});
   return (
@@ -150,3 +151,4 @@ export function AcceptInvitationForm({ token }: { token: string }) {
     </form>
   );
 }
+*/

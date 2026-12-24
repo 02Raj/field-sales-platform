@@ -148,6 +148,10 @@ export async function signOut() {
 // ---------------------------------------------------------------------------------------------
 
 export async function createWorkspace(_: FormState, form: FormData): Promise<FormState> {
+  // Temporarily commented out — UI remains active in WorkspaceForm.
+  void form;
+  return { error: "Create workspace service is temporarily disabled." };
+  /*
   const name = text(form, "name");
   const businessType = text(form, "business_type") as BusinessType;
   const location = text(form, "location");
@@ -171,8 +175,10 @@ export async function createWorkspace(_: FormState, form: FormData): Promise<For
   }
   await setActiveOrgCookie(orgId);
   redirect(ROLE_HOME.owner);
+  */
 }
 
+/* Temporarily commented out — service and UI disabled.
 export async function setActiveOrganization(form: FormData) {
   const orgId = text(form, "organization_id");
   const { all } = await getMembershipChoice();
@@ -181,11 +187,13 @@ export async function setActiveOrganization(form: FormData) {
   await setActiveOrgCookie(target.organization.id);
   redirect(ROLE_HOME[target.role]);
 }
+*/
 
 // ---------------------------------------------------------------------------------------------
 // Invitations
 // ---------------------------------------------------------------------------------------------
 
+/* Temporarily commented out — service and UI disabled.
 export async function acceptInvitation(_: FormState, form: FormData): Promise<FormState> {
   const token = text(form, "token");
   if (!token) return { error: "This invitation link is not valid." };
@@ -209,3 +217,4 @@ export async function acceptInvitation(_: FormState, form: FormData): Promise<Fo
   const role = (row?.role ?? "sales") as Role;
   redirect(ROLES.includes(role) ? ROLE_HOME[role] : "/");
 }
+*/
