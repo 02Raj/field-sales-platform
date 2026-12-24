@@ -167,9 +167,9 @@ Legend: **Add** · **Change** · **Remove**.
 | `supabase/tests/rls_test.sql` | Tests `can_see_user` and the old `visits` policy names |
 | `supabase/functions/verify-visit/index.ts` | Writes `pending_review`, `risk`; must write `visit_verifications` with Verified / Needs Review / Low Confidence and never Rejected |
 | `supabase/functions/import-customers/index.ts` (stub) | Planned behaviour must add status + effective dates and send possible duplicates to `customer_duplicates_review` |
-| `apps/mobile/app/**`, `apps/web/src/app/(app)/**` | Comments and nav labels say "MVP-0" / "MVP-1"; route/stop screens become tour plan items |
+| ~~`apps/mobile/app/**`, `apps/web/src/app/(app)/**`~~ | Replaced by placeholder screens / removed ([ADR 0011](adr/0011-mobile-only-visit-tracking.md)) |
 | `packages/types/src/index.ts` | `AppRole`, `VisitStatus` incl. `pending_review` |
-| `packages/ui/src/index.ts`, `packages/ui/src/tokens.css`, `apps/web/src/components/StatusPill.tsx` | Status keys named after old visit statuses |
+| `packages/ui/src/index.ts`, `packages/ui/src/tokens.css` (StatusPill removed) | Status keys named after old visit statuses |
 | `packages/geo/src/index.ts` | Comment refers to `pending_review` |
-| `apps/web/src/app/(app)/dashboard/page.tsx`, `apps/web/src/app/(app)/visits/page.tsx` | Use `pending_review` |
-| `apps/mobile/src/features/tracking/backgroundTask.ts` | "Location is recorded until you punch out." Valid only if D1 = native |
+| ~~`apps/web/src/app/(app)/dashboard/page.tsx`, `apps/web/src/app/(app)/visits/page.tsx`~~ | Removed ([ADR 0011](adr/0011-mobile-only-visit-tracking.md)) |
+| ~~`apps/mobile/src/features/tracking/backgroundTask.ts`~~ | Removed by [ADR 0011](adr/0011-mobile-only-visit-tracking.md): no background tracking |

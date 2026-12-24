@@ -1,15 +1,16 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "jsx": "react-native",
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "types": ["jest"],
     "paths": {
       "@/*": ["./src/*"],
       "@beatline/types": ["../../packages/types/src"],
       "@beatline/geo": ["../../packages/geo/src"],
       "@beatline/validation": ["../../packages/validation/src"],
-      "@beatline/supabase-client": ["../../packages/supabase-client/src"],
-      "@beatline/ui": ["../../packages/ui/src"]
+      "@beatline/supabase-client": ["../../packages/supabase-client/src"]
     }
   },
-  "include": ["app", "src", "modules"]
+  "include": ["app", "src", "modules", "expo-env.d.ts", ".expo/types/**/*.ts"]
 }

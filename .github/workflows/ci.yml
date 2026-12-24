@@ -5,16 +5,36 @@ on:
     branches: [main]
 
 jobs:
-  app-checks:
+  # Marketing site (apps/web).
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm install
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint -w @beatline/web
+      - run: npm run typecheck -w @beatline/web
+      - run: npm run build -w @beatline/web
+
+  # The product app (apps/mobile) and the shared packages it uses.
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Shared packages (typecheck + vitest)
+        run: |
+          npm run typecheck -w @beatline/geo -w @beatline/types -w @beatline/validation -w @beatline/supabase-client -w @beatline/ui
+          npm test
+      - run: npm run typecheck -w @beatline/mobile
+      - run: npm run lint -w @beatline/mobile
+      - run: npm run test -w @beatline/mobile -- --ci
+      - name: expo-doctor
+        working-directory: apps/mobile
+        run: npx --yes expo-doctor
 
   database:
     runs-on: ubuntu-latest

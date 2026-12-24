@@ -1,5 +1,10 @@
 # Visit verification engine
 
+> **First version (24 Dec 2026):** the app is native React Native with no background location, so the
+> engine works on start/end-of-day and check-in/out evidence plus the mock-location signal. The rules
+> and starting values are in [PRD/Visit_Tracking_Core_Features.md](PRD/Visit_Tracking_Core_Features.md#rules-the-server-enforces)
+> and [ADR 0011](adr/0011-mobile-only-visit-tracking.md). Mentions of a PWA below are superseded.
+
 Lives in `supabase/functions/verify-visit`. Shared maths in `packages/geo`.
 Product rules: section 9 of [PRD/Connected_SFA_Final_App_Explanation_v2_1.md](PRD/Connected_SFA_Final_App_Explanation_v2_1.md).
 

@@ -1,15 +1,38 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
-import { colors } from "@beatline/ui";
+import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { colors, fontAssets, fonts } from "@/theme";
+
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts(fontAssets);
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded, error]);
+
+  if (!loaded && !error) return null;
+
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.ink,
-        contentStyle: { backgroundColor: colors.paper },
-        headerShadowVisible: false,
-      }}
-    />
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: fonts.semibold },
+          contentStyle: { backgroundColor: colors.paper },
+          headerShadowVisible: false,
+        }}
+      >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="(owner)" options={{ headerShown: false }} />
+        <Stack.Screen name="(sales)" options={{ headerShown: false }} />
+      </Stack>
+    </>
   );
 }

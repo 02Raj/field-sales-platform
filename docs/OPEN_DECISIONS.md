@@ -9,7 +9,7 @@ To close a decision: write the choice, the date and who decided under **Decision
 
 | ID | Question | Status | Blocks |
 | --- | --- | --- | --- |
-| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | Open | Phase 1 field app, attendance, verification signals, [ADR 0009](adr/0009-field-app-technology.md) |
+| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | **Decided: native mobile app** (2026-12-24) | [ADR 0011](adr/0011-mobile-only-visit-tracking.md) |
 | [D2](#d2-when-do-targets-ship) | Targets: Phase 1 or Phase 3? | Open | Phase 1 scope, dashboards |
 | [D3](#d3-phase-1-audience) | Phase 1 audience: distributor only, or distributor + manufacturer? | Open | Phase 1 scope, pilot plan |
 | [D4](#d4-controls-carried-over-from-prd-v12) | Which PRD v1.2 field controls stay, and in which phase? | Open | Phase 1 visit flow, verification engine |
@@ -18,6 +18,7 @@ To close a decision: write the choice, the date and who decided under **Decision
 | [D7](#d7-where-does-the-due-date-come-from) | Where does an order's due date come from (for Overdue)? | Open | Payment status |
 | [D8](#d8-declined-orders) | Does a declined order need its own state? | Open | Order state machine |
 | [D9](#d9-retention-of-location-and-visit-evidence-data) | How long are raw location and visit evidence kept? | Open | Storage, privacy notice |
+| [D10](#d10-phone-otp-login-and-dlt) | When do we add phone OTP login, and with which SMS provider (DLT registration)? | Open | Login for salespeople without email |
 
 ---
 
@@ -48,7 +49,14 @@ must-have for the first customers. Choose **PWA (A)** if check-in/out evidence i
 the product never claims continuous GPS tracking unless option B is chosen and the user has granted
 permission.
 
-**Decision.** _Not decided._
+**Status.** Decided.
+
+**Decision.** **Native mobile app**, decided 2026-12-24 by the product owner. One React Native app
+(`apps/mobile`, Expo, Android first) for both the owner and the salesperson; `apps/web` becomes a
+marketing website. There is **no background or live location** in the first version: location is
+read at start/end of day, check-in and check-out. Native is needed for mock-location detection and
+a live camera photo. See [ADR 0011](adr/0011-mobile-only-visit-tracking.md), which supersedes
+[ADR 0009](adr/0009-field-app-technology.md). The option table above is kept for history.
 
 ---
 
@@ -192,5 +200,28 @@ option.
 
 **Recommendation.** Raw route points 90 days then summarised; check-in/out evidence and photos
 13 months; confirm with legal review against India's DPDP Act before launch.
+
+**Decision.** _Not decided._
+
+---
+
+## D10 Phone OTP login and DLT
+
+**Question.** Sprint 1 login is email + password inside the app. Many salespeople use a phone number,
+not an email. When do we add phone OTP, and through which SMS provider?
+
+**Background.** Supabase Auth sends OTPs through an SMS provider (for example Twilio, MessageBird or
+an Indian gateway such as MSG91). Sending OTP SMS in India requires DLT registration with TRAI: a
+registered entity (principal entity ID), an approved sender ID (header) and an approved OTP message
+template. Registration takes days to weeks and needs company documents.
+
+| Option | Impact |
+| --- | --- |
+| A. Email + password only until after the pilot | No SMS cost or DLT work now; the owner must collect an email for each salesperson |
+| B. Add phone OTP before the pilot | Start DLT registration now; pick a provider supported by Supabase Auth (or a custom SMS hook); per-SMS cost |
+| C. Phone OTP for salespeople, email for owners | Two login paths in the app; same DLT work as B |
+
+**Recommendation.** Start DLT registration now (it is the slow part), keep A for Sprint 1, and move
+to C once the sender ID and template are approved.
 
 **Decision.** _Not decided._

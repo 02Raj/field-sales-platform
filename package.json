@@ -2,9 +2,14 @@
   "name": "beatline",
   "private": true,
   "version": "0.1.0",
-  "description": "Beatline: verified field sales platform for manufacturers and distributors",
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": ">=22" },
+  "description": "Field sales visit tracking: React Native app (apps/mobile), marketing site (apps/web), Supabase backend",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev:web": "npm run dev -w @beatline/web",
     "dev:mobile": "npm run start -w @beatline/mobile",
@@ -16,7 +21,8 @@
     "db:reset": "supabase db reset",
     "db:types": "bash scripts/gen-types.sh",
     "db:types:linked": "bash scripts/gen-types.sh --linked",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "test:mobile": "npm run test -w @beatline/mobile"
   },
   "devDependencies": {
     "supabase": "^2.0.0",

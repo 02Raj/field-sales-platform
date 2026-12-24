@@ -1,8 +1,0 @@
-.label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
-.title { font-size: var(--fs-24, 24px); font-weight: 600; margin: var(--s-1) 0 var(--s-2); color: var(--ink); }
-.lede { color: var(--ink-2); max-width: 60ch; margin: 0 0 var(--s-5); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); }
-.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: var(--s-4); text-decoration: none; color: var(--ink); }
-a.card:hover { border-color: var(--line-strong); }
-.cardTitle { font-weight: 600; }
-.cardNote { font-size: var(--fs-14); color: var(--ink-3); margin-top: var(--s-1); }

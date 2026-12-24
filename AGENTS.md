@@ -1,12 +1,17 @@
 # Rules for AI coding assistants (Cursor, Antigravity, Claude Code)
 
 Before writing code, read `docs/ARCHITECTURE.md`, `docs/OPEN_DECISIONS.md` and the current step in
-`docs/IMPLEMENTATION_PLAN.md`. Product source of truth:
-`docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md` (PRD v1.2 is superseded).
+`docs/IMPLEMENTATION_PLAN.md`. Product source of truth for the first version:
+`docs/PRD/Visit_Tracking_Core_Features.md` together with `docs/adr/0011-mobile-only-visit-tracking.md`.
+`docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md` still describes later phases (orders,
+connected organizations); where the two conflict, the visit-tracking document wins.
 
-1. **Open decisions.** Check `docs/OPEN_DECISIONS.md` before implementing anything affected by
-   D1 (field app technology), D2 (targets), D3 (Phase 1 audience) or D4–D9. Never decide them in
-   code. If a task needs one, stop and ask.
+1. **Apps and open decisions.** The product is **one React Native app** (`apps/mobile`, Expo,
+   Android first) for owners and salespeople; D1 is closed (ADR 0011). `apps/web` is a **marketing
+   website only**: never add login, Supabase clients or app screens there. No background or live
+   location tracking. Check `docs/OPEN_DECISIONS.md` before implementing anything affected by an
+   open decision (D2–D10, including D10 phone OTP + DLT). Never decide them in code. If a task needs
+   one, stop and ask.
 2. **Multi-org + memberships.** Every organization-owned table has `org_id`. A user can belong to
    several organizations through `memberships`; role and manager live on the membership. Every
    request runs in one active organization. RLS is always on and checks membership + permission;

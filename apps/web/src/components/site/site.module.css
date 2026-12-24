@@ -1,0 +1,26 @@
+/* Marketing site. Ledger design system: flat surfaces, 1px borders, 4px radius, IBM Plex. */
+.inner { max-width: 1120px; margin: 0 auto; padding: 0 var(--s-5); display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+
+.header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.header .inner { min-height: 64px; }
+.mark { display: inline-flex; align-items: center; gap: var(--s-3); font-weight: 600; text-decoration: none; color: var(--ink); }
+.logo { display: inline-grid; place-items: center; width: 32px; height: 32px; background: var(--brand); color: #fff; border-radius: var(--radius); font-size: 13px; font-weight: 600; }
+.nav { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.navLink { color: var(--ink-2); text-decoration: none; font-size: var(--fs-14); }
+.navLink:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.cta { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s-4); background: var(--brand); color: #fff; border-radius: var(--radius); text-decoration: none; font-size: var(--fs-14); font-weight: 500; }
+.cta:hover { background: var(--brand-hover); }
+
+.footer { border-top: 1px solid var(--line); margin-top: var(--s-8); padding: var(--s-5) 0; color: var(--ink-3); font-size: var(--fs-14); }
+.footNav { display: flex; gap: var(--s-4); }
+.footNav a { color: var(--ink-2); }
+
+.intro { max-width: 1120px; margin: 0 auto; padding: var(--s-8) var(--s-5) var(--s-5); }
+.eyebrow { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand); font-weight: 600; }
+.h1 { margin: var(--s-2) 0 0; font-size: 36px; line-height: 1.15; font-weight: 600; color: var(--ink); max-width: 22ch; }
+.lede { margin: var(--s-3) 0 0; font-size: var(--fs-16); color: var(--ink-2); max-width: 62ch; }
+
+@media (max-width: 640px) {
+  .h1 { font-size: 28px; }
+  .nav { gap: var(--s-3); }
+}

@@ -1,4 +1,8 @@
 **CONNECTED DISTRIBUTION**\
+
+> **Scope changed on 24 Dec 2026.** The first version is defined by
+> [Visit_Tracking_Core_Features.md](Visit_Tracking_Core_Features.md) and [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Sections about the
+> field PWA, the web admin and background location are superseded; the rest describes later phases.
 **& FIELD SALES FORCE AUTOMATION**
 
 Final App Explanation & Operating Model
@@ -267,6 +271,10 @@ All dashboards should support date range, organization, team, manager, salespers
 | Accounts / Finance | Orders/receivables view, receipt entry/import, payment allocation, reconciliation status, outstanding and audit history. |
 
 Mobile-first field UI should minimize taps and remain usable with weak internet. Admin/manager workspace can be desktop-first and responsive.
+
+> **Superseded (Next.js web app and IndexedDB/PWA field app).** On 24 Dec 2026 the product became one React Native mobile app for owners
+> and salespeople, with `apps/web` as a marketing site only and no background tracking. See
+> [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Kept for history and for the later phases.
 
 # 17. Technical operating model (Next.js + Supabase)
 

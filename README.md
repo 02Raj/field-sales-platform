@@ -1,238 +1,89 @@
 # Field Sales Platform
 
-**Connected Distribution & Field Sales Force Automation (SFA)**
+**Salesperson visit tracking for distributors and wholesalers.**
 
-A connected, multi-organization SFA platform that helps distribution businesses plan and manage field
-sales, verify market visits, capture orders and measure sales execution. Each organization operates
-its own workspace and controls its own data.
+One Android app answers one question for the business owner: *did my salesperson really visit the
+shops assigned to them today?* The owner assigns shops, the salesperson starts the day, checks in
+near the shop with a live photo and checks out with an outcome, and the owner sees planned vs
+visited vs missed, with proof.
 
-> **Important product clarification**
-> Retailers are **not** app users. Salespeople capture orders; they do **not** collect retailer
-> payments as a standard field workflow.
-
-Product source of truth: [docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md](docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md)
-(PRD v1.2 is superseded and kept only for history).
-
-**Execution philosophy:** Plan → Track → Verify → Execute → Measure → Improve.
+- Product source of truth: [docs/PRD/Visit_Tracking_Core_Features.md](docs/PRD/Visit_Tracking_Core_Features.md)
+- Architecture decision: [docs/adr/0011-mobile-only-visit-tracking.md](docs/adr/0011-mobile-only-visit-tracking.md)
+- Long-term direction (orders, connected organizations; later phases):
+  [docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md](docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md)
 
 ---
 
-## 1. What we are building
+## What we are building
 
-Manufacturers, distributors, super stockists, wholesalers and their field sales teams use the
-platform to manage their distribution network and sales execution:
-
-- The company manages its employees, customers/outlets, territories, beats and sales plans.
-- A manager plans which salesperson visits which shops, in which area, on which day.
-- The salesperson visits planned shops from the field app, captures visit evidence and records the
-  retailer's order.
-- The system compares planned vs actual field activity and highlights exceptions.
-- The owner/manager measures team productivity, outlet coverage, order performance and sales trends.
-
-**It is not an ecommerce marketplace.** A retailer never registers, logs in, compares suppliers or
-places orders. A retailer is a customer/outlet record managed by the supplier organization.
-
-**It is not a full ERP.** The focus is SFA, field execution, channel relationships and sales order
-capture. Full accounting, GST, manufacturing and warehouse management are out of scope.
-
-## 2. Problems we solve
-
-| Business problem today | What the app does |
+| Part | What it is |
 | --- | --- |
-| No visibility of what salespeople do in the field | Daily plans, attendance, GPS-supported visit evidence, activity timeline |
-| Planned shops are skipped or falsely reported | Planned vs actual reconciliation, exceptions and manager review |
-| Customer/shop data is scattered | Organization-owned customer/outlet master with assignment and history |
-| Sales areas and routes are informal | Territory, beat and tour-plan structure |
-| Orders arrive on WhatsApp, calls or paper | Structured order capture with products, quantities, price rules and status |
-| Managers cannot see employee productivity | Coverage, productive visits, order conversion and team dashboards |
-| Coordination with channel partners is fragmented | Permission-controlled organization-to-organization relationships |
-| Reports are inconsistent | Standard metric definitions, audit trail, role-based dashboards |
+| `apps/mobile` | **The product.** One React Native app (Expo, Android first) for both the owner and the salesperson. The role decides the screens. |
+| `apps/web` | **Marketing website only**: landing, features, pricing, contact (demo request), privacy policy, terms. No login, no app screens. |
+| `supabase/` | Backend: Postgres with Row Level Security, Auth, Storage, Edge Functions. |
 
-## 3. Who uses it
+### Core features (first version)
 
-| Participant | Role in the product | Typical work |
+| # | Feature | Who |
 | --- | --- | --- |
-| **Distributor** | **Core target organization** | Retailers/wholesalers, salespeople, beats, visits, orders, sales performance |
-| Manufacturer | Independent workspace | Own sales team, channel partners, primary orders, permitted channel performance |
-| Super Stockist | Independent workspace | Downstream distributors, own sales team, customer accounts, orders |
-| Wholesaler / Sub-distributor | Independent workspace | Own retailer customers, sales activity, orders; owner-only or team-based |
-| C&F Agent | Optional connected operations participant | Dispatch/logistics coordination. Never forced into beats or visits |
-| Owner / Admin | Organization administrator | Organization, users, access, master data, business settings |
-| Sales Manager / Supervisor | Internal manager | Territories/beats, field plans, team monitoring, exception review |
-| Sales Executive | Field user | Attendance, assigned plan, outlet visits, outcomes, order capture |
-| Accounts / Finance | Office user | Receipts, payment status, outstanding |
-| Retailer / Shop | Customer record only | **No login, no dashboard, no app, no onboarding** |
+| 1 | Login with role (email + password; phone OTP later) | Both |
+| 2 | Add, edit and deactivate salespeople | Owner |
+| 3 | Shop list with location (add, import, capture on site) | Owner |
+| 4 | Assign shops to a salesperson as a daily visit plan | Owner |
+| 5 | Start day and end day with location (attendance) | Salesperson |
+| 6 | Today's visits list | Salesperson |
+| 7 | Check-in allowed only near the shop | Salesperson |
+| 8 | Live photo at check-in | Salesperson |
+| 9 | Check-out with outcome and notes | Salesperson |
+| 10 | Visit duration calculated automatically | System |
+| 11 | Works offline, syncs later | Salesperson |
+| 12 | Visit dashboard: planned, visited, missed | Owner |
+| 13 | Visit detail with proof (time, distance, photo, notes, flags) | Owner |
+| 14 | Daily summary report with Excel/PDF export | Owner |
 
-## 4. Product principles
+**Not in the first version:** live location or route history, geofence alerts, orders, targets,
+invoices, payments and collections, expenses, integrations, a web admin panel. There is no
+background location tracking: the app reads location only at start/end of day, check-in and
+check-out.
 
-- Every organization has its own independent workspace, users, customers, orders and permissions.
-- Organizations connect only through an **explicit business relationship**. A connection never
-  means automatic access to all data.
-- **Supply-chain relationships, employee reporting hierarchy and customer-to-salesperson
-  assignment are three separate concepts.** A company can play different roles in different
-  relationships; there is no hard-coded supply-chain tree.
-- Each organization maintains its own customer records. No cross-supplier retailer identity or
-  shared retailer workspace.
-- The salesperson's job is visit execution and order capture, **not payment collection**.
-- The app records operational sales activity; it is not the accounting ledger.
+### Rules the server enforces
 
-## 5. Core concepts
-
-| Concept | Meaning | Example |
+| Rule | Starting value | Result |
 | --- | --- | --- |
-| Organization | A company workspace | Shree Balaji Distributors |
-| Employee hierarchy | Who reports to whom internally | Owner → Sales Manager → Sales Executive |
-| Business relationship | Connection between two organizations | Manufacturer supplies Distributor |
-| Customer / Outlet | A shop or business the organization sells to | Sharma General Store |
-| Territory | Geographical sales area | MP Nagar |
-| Beat | A defined group/route of outlets | MP Nagar Route 1 |
-| Tour plan | Dated assignment of beats/outlets to an employee | Rahul visits 18 outlets on Monday |
-| Visit | Field activity at one outlet | Rahul visits Sharma General Store |
-| Visit outcome | What happened at the outlet | Order received / no order / shop closed |
-| Order | A record of goods sold to a buyer | Retailer orders 12 cases |
-| Receipt | Payment received by the business | Accounts records a ₹5,000 UPI receipt |
+| Distance from shop | within 100 m | outside: check-in blocked (or allowed with a flag, owner setting) |
+| GPS accuracy | worse than 50 m | flag "low accuracy" |
+| Visit duration | under 3 minutes | flag "short visit" |
+| Mock location | detected on Android | check-in refused |
+| Device vs server time | gap over 10 minutes | flag "time mismatch" |
 
-Territory, beat and tour plan are three different objects in the database.
+Flagged visits show on the owner's dashboard; nothing is deleted automatically.
 
-## 6. How it works
-
-### Organization setup
-
-The owner signs up and creates the workspace, then follows the setup wizard:
-
-**Organization → Team & Roles → Customers → Products & Pricing → Territories & Beats → Tour Plans → Go Live**
-
-Partial setup is allowed; a checklist shows what is still required before a salesperson can
-execute a plan.
-
-### Salesperson's day (no payment step)
-
-| # | Salesperson | App |
-| --- | --- | --- |
-| 1 | Start day | Records time and location evidence; handles GPS permission and accuracy |
-| 2 | Review plan | Today's outlets, sequence, priority, pending follow-ups |
-| 3 | Travel | Navigation link. No continuous tracking claim unless the field app is native with permission |
-| 4 | Check in | Timestamp, coordinates, accuracy, distance from the outlet |
-| 5 | Execute visit | Outlet profile and permitted history; the retailer never touches the app |
-| 6 | Record outcome | Order received, no order, shop closed, owner unavailable, follow-up required |
-| 7 | Capture order | Validates catalogue, units, price list and order rules; stores a price snapshot |
-| 8 | Check out | End time and duration; server calculates the verification result |
-| 9 | Next outlet | Plan progress and remaining visits |
-| 10 | End day | Completed, pending, skipped and review-required activities |
-
-### Visit verification
-
-GPS is evidence, not proof. The server combines signals (distance vs configurable geofence,
-accuracy, duration rules per outlet type, impossible travel, repeated coordinates, overlapping
-visits) into one of four results:
-
-| Result | Meaning |
-| --- | --- |
-| Verified | Evidence is consistent |
-| Needs Review | Evidence contradicts the visit or matches a suspicious pattern |
-| Low Confidence | Nothing suspicious, but the evidence is weak |
-| Rejected | A manager reviewed it and decided it did not happen as recorded |
-
-Raw evidence is stored separately and never edited. Offline visits show as *pending verification*
-until the server receives them. Manager overrides need a reason and are recorded with actor,
-timestamp and an immutable audit history. Details: [docs/VERIFICATION_ENGINE.md](docs/VERIFICATION_ENGINE.md).
-
-### Orders and payments
-
-Orders are created by the salesperson during an assigned visit, or by authorized office users.
-Prices come from effective-dated price lists and are **snapshotted on every order**.
-
-Two independent state machines:
-
-| Order status | Payment status (office only) |
-| --- | --- |
-| Draft → Submitted → Accepted/Confirmed → Processing → Partially Fulfilled → Fulfilled; Cancelled with reason | Unpaid · Partially Paid · Paid · Overdue · Disputed/On Hold |
-
-An order can be Fulfilled while Unpaid. Accounts/Finance records receipts (customer, amount, date,
-mode, reference/UTR, receiving account, allocation, created/verified by). Details:
-[docs/ORDERS_AND_PAYMENTS.md](docs/ORDERS_AND_PAYMENTS.md).
-
-### Connected organizations (Phase 2)
-
-Search or create a partner lead → propose relationship → invite → accept / reject / request
-changes → both confirm sharing permissions → **Active** → suspend or end (history kept).
-
-Sharing is purpose-specific: identity/contact, product catalogue, price list, primary orders, order
-status, selected sales summary. Customers, employees, visits and financial data of other customers
-are never shared. Shared products are accepted explicitly and keep both the source product ID and
-the local SKU. Details: [docs/CONNECTED_ORGANIZATIONS.md](docs/CONNECTED_ORGANIZATIONS.md).
-
-## 7. What each user sees
-
-| User | Primary screens |
-| --- | --- |
-| Owner / Admin | Business dashboard, organization setup, users & roles, business network, customers, products/prices, territories/beats, orders, finance summary, reports, settings |
-| Sales Manager | Team dashboard, attendance, tour plans, outlet assignments, live/last-known field status where supported, visit review queue, orders, targets, reports |
-| Sales Executive | Today's Plan, outlet list, outlet profile, check-in/out, visit outcome, order creation, follow-ups, attendance, day summary |
-| Accounts / Finance | Orders/receivables, receipt entry/import, payment allocation, reconciliation status, outstanding, audit history |
-
-The field UI is mobile-first and works on weak internet. Office screens are desktop-first and
-responsive. Full matrix: [docs/ROLES_PERMISSIONS.md](docs/ROLES_PERMISSIONS.md).
-
-## 8. What management measures
-
-Planned outlets · visited outlets · verified visits · visit coverage % · productive visits ·
-order conversion % · order value · average order value · plan adherence · receivables/outstanding.
-
-Every metric has an exact formula, Asia/Kolkata time zone, inclusion rules and drill-down to the
-underlying visits/orders: [docs/KPI_DEFINITIONS.md](docs/KPI_DEFINITIONS.md).
-
-## 9. Technology
+## Technology
 
 | Technology | Responsibility |
 | --- | --- |
-| Next.js App Router + TypeScript | Web app, role-aware layouts, server-side business operations |
-| Supabase Auth | Authentication and sessions |
-| Supabase PostgreSQL + PostGIS | Organizations, memberships, customers, plans, visits, orders, receipts; distance/geofence |
-| Row Level Security | Organization and role access enforced in the database |
-| Supabase Storage | Visit photos and documents in private, permission-checked buckets |
-| Field app | PWA inside `apps/web` with IndexedDB offline cache and queue (decision D1) |
-| Vercel + GitHub | Hosting and preview/staging/production deployments |
+| React Native, Expo SDK 58, Expo Router (dev client) | The app, Android first |
+| expo-sqlite outbox | Offline queue with client UUIDs: write local, ship later, never twice |
+| expo-secure-store | Session storage on the phone |
+| `field-guard` (Kotlin Expo module) | Mock-location detection, device integrity signals |
+| Supabase Auth, Postgres + PostGIS, RLS, Storage, Edge Functions | Accounts, data isolation per company, photos, server-side checks |
+| Next.js | Marketing website on Vercel |
 
-**Security baseline:** organization id on every owned record; membership and role checks in RLS and
-on the server; service-role secrets never reach the browser; sensitive changes are audited; file
-access is permission-checked.
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-**Offline baseline:** client-generated idempotency key for every queued event/order; retry with
-backoff; visible sync state; conflict detection; server is the source of truth after sync.
+## Build order
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md).
-
-## 10. Roadmap
-
-| Phase | Scope | Exit condition |
-| --- | --- | --- |
-| 0 Foundation | Architecture, data model, roles/permissions matrix, RLS, audit strategy, workflow specs, UX prototype | Security and core workflows reviewed before the schema is locked |
-| 1 SFA MVP | Org setup, users/roles, customer master, territory/beat, tour plans, attendance, check-in/out, outcomes, verification review, basic order capture, dashboards | One distributor runs real field sales end-to-end with a small team |
-| 2 Connected network | Org discovery/invitations, relationship approval, product/price sharing, primary orders, partner summaries | Two or more organizations connect without leaking private data |
-| 3 Advanced operations | Offline hardening, advanced visit signals, follow-ups, targets, advanced reports, finance receipts/outstanding, integrations | Pilot metrics and data reliability meet agreed thresholds |
-| Later | C&F dispatch, warehouse, accounting/GST, manufacturing, retailer apps, marketplace | Only if validated as a separate product |
-
-Phase 1 ends with the go-live checklist (tenant isolation, permissions, real-field GPS tests,
-offline sync, order totals and snapshots, receipts, backups and monitoring, training, support and
-rollback plan). Step-by-step plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Login and roles → salespeople and shops → visit plans → start/end day → check-in (radius, photo,
+mock location) → check-out (outcome, duration) → offline sync → owner dashboard, visit detail and
+export. Step-by-step: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ### Decisions
 
-D1–D3 were closed by the final development plan ([docs/PRD/Development_Plan_Final.md](docs/PRD/Development_Plan_Final.md), issue #2):
-
 | ID | Decision |
 | --- | --- |
-| D1 | Field app is a **PWA** inside `apps/web` (location at attendance and check-in/out). No native app in Phase 1 |
-| D2 | Targets are **Phase 3** (M3.4) |
-| D3 | Phase 1 audience is **one distributor** with a small team |
-| D4–D9 | Still open: carried-over v1.2 controls, discounts, receipt timing, due dates, declined orders, data retention. See [docs/OPEN_DECISIONS.md](docs/OPEN_DECISIONS.md) |
-
-### Not built
-
-Retailer app, login, portal or marketplace · payment collection by salespeople · cross-supplier
-retailer identity · full ERP, accounting/GST ledger, warehouse or manufacturing · phone-call tracking
-of any kind.
+| D1 | **Native mobile app** (React Native, Expo, Android first) for owners and salespeople; web is marketing only. [ADR 0011](docs/adr/0011-mobile-only-visit-tracking.md), 24 Dec 2026 |
+| Login | Email + password in Sprint 1; phone OTP later (open item **D10**: SMS provider and DLT registration) |
+| D2–D10 | See [docs/OPEN_DECISIONS.md](docs/OPEN_DECISIONS.md) |
 
 ---
 
@@ -241,29 +92,29 @@ of any kind.
 | Document | What it answers |
 | --- | --- |
 | [docs/README.md](docs/README.md) | Index of every document, in reading order |
-| [docs/PRD/PRD-summary.md](docs/PRD/PRD-summary.md) | One-page product summary |
-| [docs/flow.html](docs/flow.html) | Open in a browser: architecture, flows, verification, orders, roadmap |
-| [docs/SCHEMA_CHANGES_NEEDED.md](docs/SCHEMA_CHANGES_NEEDED.md) | Gap between current migrations and the target model |
-| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | "Ledger" design system, status colours, screens per user |
-| [docs/adr/](docs/adr/) | Architecture decision records 0001–0010 |
+| [docs/PRD/Visit_Tracking_Core_Features.md](docs/PRD/Visit_Tracking_Core_Features.md) | What the first version does |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it is built |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Build order and done criteria |
+| [docs/OPEN_DECISIONS.md](docs/OPEN_DECISIONS.md) | Questions not decided yet |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | "Ledger" design system |
+| [docs/adr/](docs/adr/) | Architecture decision records 0001–0011 |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding tools working in this repo |
 
 ## Repo map
 
 | Path | What |
 | --- | --- |
-| `apps/web` | Next.js app for Owner/Admin, Sales Manager and Accounts/Finance, plus the field app as a PWA under `/field` (Phase 1, story F5.1) |
-| `apps/mobile` | React Native (Expo dev client) prototype of a native field app. **Not used in Phase 1** (the field app is a PWA); kept for a later native app |
-| `apps/mobile/modules/field-guard` | Native Android (Kotlin) module: mock location, device integrity (native app only) |
+| `apps/mobile` | The product app (Expo Router): `app/(auth)`, `app/(owner)`, `app/(sales)`; `src/lib`, `src/theme`, `src/features` |
+| `apps/mobile/modules/field-guard` | Native Android (Kotlin) module: mock location, device integrity |
+| `apps/web` | Marketing website (static pages) |
 | `packages/types` | Shared domain types and enums |
-| `packages/geo` | Geofence and distance maths, shared by field app and Edge Functions |
+| `packages/geo` | Distance and geofence maths, shared by the app and Edge Functions |
 | `packages/validation` | Shared Zod schemas for events and payloads |
-| `packages/supabase-client` | Typed Supabase client factory |
-| `packages/ui` | Design tokens (colour, type, spacing) |
+| `packages/supabase-client` | Typed Supabase client factory and generated database types |
+| `packages/ui` | Design tokens for the website (web only) |
 | `supabase/` | Migrations, RLS, storage policies, pgTAP tests, `config.toml`; old v1 drafts in `_archive_v1/` |
-| `docs/` | Product definition, architecture, plan, database, design system, ADRs, flow.html |
+| `docs/` | Product definition, architecture, plan, design system, ADRs |
 | `scripts/` | Setup and dev scripts |
-| `agent/` | Reserved for later AI features |
 
 ## Run the project
 
@@ -271,10 +122,10 @@ of any kind.
 
 | Tool | Needed for | Notes |
 | --- | --- | --- |
-| **Node.js 22** | everything | `.npmrc` has `engine-strict=true`, so Node 20 fails with `EBADENGINE`. `nvm install 22` then `nvm use` |
+| **Node.js 22.13+** | everything | `.npmrc` has `engine-strict=true`; Expo SDK 58 needs 22.13 or newer. `nvm install 22` then `nvm use` |
 | Git | everything | |
+| Android Studio (SDK + emulator) and JDK 17 | mobile app | Or a real Android phone with USB debugging |
 | Docker Desktop | local database only | Not needed if you work against the staging Supabase project |
-| Android Studio (SDK + emulator) and JDK 17 | native mobile app only | Or a real Android phone with USB debugging |
 
 ### 1. Install
 
@@ -282,92 +133,59 @@ of any kind.
 git clone https://github.com/02Raj/field-sales-platform.git
 cd field-sales-platform
 nvm use            # reads .nvmrc -> Node 22
-npm install        # installs every workspace (web, mobile, packages) and the Supabase CLI
+npm install        # installs every workspace and the Supabase CLI
 ```
 
-### 2. Pick a database
+### 2. Run the mobile app
 
-**Option A: staging Supabase (no Docker).** Easiest. Ask the project owner for access, then copy the
-values from *Dashboard → Project Settings → API Keys* into `apps/web/.env.local`:
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...   # the publishable key goes in the ANON_KEY variable
-SUPABASE_SERVICE_ROLE_KEY=                         # server only, leave empty unless a task needs it
-```
-
-**Option B: local Supabase (Docker).** Your own throw-away database with the same migrations.
+Copy `.env.example` to `apps/mobile/.env` and fill in the two values (staging: *Dashboard → Project
+Settings → API Keys*; local: `npx supabase status`):
 
 ```bash
-npm run db:start   # starts Postgres, Auth, Storage in Docker (first run downloads images)
-npm run db:reset   # applies supabase/migrations and seed.sql
-npm run db:test    # runs the pgTAP tests in supabase/tests
-npx supabase status   # shows the local API URL and keys
-```
-
-Put the local values in `apps/web/.env.local` (`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
-and the publishable/anon key from `supabase status`). `bash scripts/setup.sh` does steps 1–2 for
-option B in one go.
-
-`.env*` files are git-ignored. Never commit keys, and never put the service role key in a
-`NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable.
-
-### 3. Run the web app (admin, manager, accounts, and later the field PWA)
-
-```bash
-npm run dev:web    # http://localhost:3000
-```
-
-Today the web app shows the **Phase 0 project overview**; `/login` and the app pages redirect to it.
-Sign-in arrives with story F1.1.
-
-**Open it on a phone** (same Wi-Fi as your computer):
-
-```bash
-npm run dev -w @beatline/web -- -H 0.0.0.0   # then open http://<your-computer-IP>:3000 on the phone
-```
-
-Browsers give GPS location only on `https://` or `localhost`. For location tests on a real phone use a
-Vercel preview URL or an HTTPS tunnel such as `cloudflared tunnel --url http://localhost:3000`.
-The installable field app (`/field`) arrives with story F5.1.
-
-### 4. Run the native mobile app (optional, not part of Phase 1)
-
-Phase 1 uses the PWA field app inside `apps/web`. Run `apps/mobile` only if you are working on the
-native prototype; its screens are not connected to the new database yet.
-
-It needs an Expo **dev client** build (Expo Go will not work, because of native modules). Create
-`apps/mobile/.env`:
-
-```bash
-EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co   # staging
-# Local Supabase: http://10.0.2.2:54321 on the Android emulator, http://<your-computer-IP>:54321 on a phone
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co   # local: http://10.0.2.2:54321 from the emulator
 EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
 ```
 
-Then start an emulator (or connect a phone and check `adb devices`):
+These are the only variables the app needs. `EXPO_PUBLIC_` values are bundled into the app: never
+put the service role key or any other secret there.
+
+The app runs in an Expo **dev client** (Expo Go will not work because of the native module):
 
 ```bash
 npm run android -w @beatline/mobile   # first time: builds and installs the dev client
-npm run dev:mobile                    # next times: start Metro and open the installed app
+npm run dev:mobile                    # next times: start Metro for the installed app
 ```
 
 More in [apps/mobile/README.md](apps/mobile/README.md).
 
-### 5. Checks before a pull request
-
-These are the same checks CI runs on every PR:
+### 3. Run the website
 
 ```bash
-npm run typecheck
-npm run lint         # web: eslint; mobile: expo lint
-npm test             # unit tests (vitest)
-npm run db:test      # database tests, needs Docker (CI always runs them)
+npm run dev:web    # http://localhost:3000, no environment variables needed
 ```
 
-If `expo lint` sets up an ESLint config inside `apps/mobile` on your machine, discard those changes
-(`git checkout apps/mobile && git clean -fd apps/mobile`); to lint only the web app run
-`npm run lint -w @beatline/web`.
+### 4. Local database (optional, Docker)
+
+```bash
+npm run db:start   # starts Postgres, Auth, Storage in Docker
+npm run db:reset   # applies supabase/migrations and seed.sql
+npm run db:test    # runs the pgTAP tests in supabase/tests
+```
+
+### 5. Checks before a pull request
+
+CI runs three jobs: **web** (lint, typecheck, build), **mobile** (shared packages, typecheck, lint,
+jest, expo-doctor) and **database** (pgTAP).
+
+```bash
+npm run typecheck              # mobile, web and shared packages
+npm run lint                   # mobile and web (ESLint 9)
+npm test                       # shared package tests (vitest)
+npm run test:mobile            # mobile tests (jest-expo)
+npm run build -w @beatline/web # website build
+(cd apps/mobile && npx expo-doctor)
+npm run db:test                # database tests, needs Docker (CI always runs them)
+```
 
 ### Database changes
 
@@ -378,40 +196,27 @@ npm run db:types                    # or db:types:linked for the staging project
 ```
 
 Every new table needs RLS **and** grants for `authenticated` in the same migration (AGENTS.md rule 19).
-Pushing to staging (`npx supabase db push --linked`) is done by the project owner after review.
+Pushing to staging is done by the project owner after review.
 
 ### Common problems
 
 | Problem | Fix |
 | --- | --- |
-| `npm error EBADENGINE` | Switch to Node 22: `nvm use` |
+| `npm error EBADENGINE` | Switch to Node 22.13 or newer: `nvm use` |
+| Mobile app shows "No development build" | Run `npm run android -w @beatline/mobile` once to build the dev client |
 | `permission denied for table …` | The migration is missing a `grant … to authenticated` (AGENTS.md rule 19) |
 | `supabase start` fails | Start Docker Desktop first; if port 54322 is busy, run `npx supabase stop` |
-| `AccessTokenRequiredError` from the Supabase CLI | Run `npx supabase login` again in your own terminal |
-| Port 3000 already in use | `npm run dev -w @beatline/web -- -p 3001` |
-| Mobile app shows "No development build" | Run `npm run android -w @beatline/mobile` once to build the dev client |
+| Two React versions after an Expo upgrade | Pin `react` and `react-dom` in `apps/web` to the exact version Expo requires (see ADR 0011) |
 
-## GitHub repository
-
-This folder is its own Git repository. `origin` points to
-`https://github.com/02Raj/field-sales-platform.git`. Commit changes here, then push `main`
-when you are ready:
-
-```bash
-git push -u origin main
-```
-
-Keep local `.env` files and signing keys out of commits; use `.env.example` as a template.
+Keep `.env` files and signing keys out of commits; use `.env.example` as a template.
 
 ## Status
 
-**Phase 0 – Foundation, in progress.** Backlog, epics and stories are on the GitHub project
-"Field Sales Platform – Development" (Sprint 1 – MVP, 23–29 Dec 2026).
-
-- **Database:** multi-organization foundation is live on the staging Supabase project: organizations,
-  profiles, memberships, invitations, teams, audit log, RLS, private `org-files` storage and the
-  `create_workspace()` sign-up function. 30 pgTAP tests run in CI on every pull request.
-- **Web app:** shows the Phase 0 project overview; sign-in and the setup wizard come next (M1.1).
-- **Field app:** PWA inside `apps/web`, starting with story F5.1. `apps/mobile` is a native prototype
-  kept for later.
-- **CI:** typecheck, lint, unit tests and database tests pass on `main`.
+- **Database:** multi-organization foundation (migrations 0001–0006) is on the staging Supabase
+  project: organizations, profiles, memberships, invitations, audit log, RLS, private storage and
+  `create_workspace()`. Migration 0007 (auth and invites) is in the repo but **not on staging**; it
+  is being reviewed for the mobile flow.
+- **Mobile app:** Expo SDK 58 with Expo Router; every screen is a placeholder that names its story.
+  Next: login and roles (F1.1, F1.2).
+- **Website:** placeholder marketing pages.
+- **CI:** web, mobile and database jobs.

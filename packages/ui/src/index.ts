@@ -1,4 +1,4 @@
-// Same tokens for React Native (which cannot read CSS variables).
+// Web only. The mobile app keeps its own copy in apps/mobile/src/theme (see README).
 export const colors = {
   paper: "#f6f4ef",
   surface: "#ffffff",

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Beatline",
-    "slug": "beatline",
-    "scheme": "beatline",
+    "name": "Field Sales",
+    "slug": "field-sales",
+    "scheme": "fieldsales",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -11,22 +11,26 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
-        "CAMERA",
-        "POST_NOTIFICATIONS"
+        "CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "plugins": [
       "expo-router",
+      "expo-secure-store",
       "expo-sqlite",
+      "expo-font",
       ["expo-location", {
-        "isAndroidBackgroundLocationEnabled": true,
-        "isAndroidForegroundServiceEnabled": true,
-        "locationAlwaysAndWhenInUsePermission": "Beatline records your location only between punch-in and punch-out to verify customer visits."
+        "locationWhenInUsePermission": "The app reads your location when you start or end the day, check in and check out, to prove shop visits."
       }],
-      ["expo-camera", { "cameraPermission": "Beatline uses the camera to photograph the outlet during a visit." }]
-    ]
+      ["expo-camera", {
+        "cameraPermission": "The app takes a live photo of the shop at check-in.",
+        "recordAudioAndroid": false
+      }]
+    ],
+    "experiments": { "typedRoutes": true }
   }
 }
