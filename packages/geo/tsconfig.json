@@ -1,4 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
+  // Runs in React Native (and geo also in Deno Edge Functions): no DOM and no Node types,
+  // so a browser-only or Node-only API fails the typecheck.
+  "compilerOptions": { "lib": ["ES2022"], "types": [] },
   "include": ["src"]
 }

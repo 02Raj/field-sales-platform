@@ -5,6 +5,6 @@ npm install
 npx supabase start
 npx supabase db reset
 bash scripts/gen-types.sh
-[ -f apps/web/.env.local ] || cp .env.example apps/web/.env.local
+
 [ -f apps/mobile/.env ] || cp .env.example apps/mobile/.env
-echo "Setup done. Run: npm run dev:web"
+echo "Setup done. Fill in apps/mobile/.env, then run: npm run android -w @beatline/mobile"

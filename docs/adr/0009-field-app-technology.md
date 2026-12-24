@@ -1,6 +1,6 @@
 # ADR 0009: Field app technology
 
-**Status:** proposed · **Date:** 2026-12-23 · **Decision:** open, see [D1 in OPEN_DECISIONS.md](../OPEN_DECISIONS.md#d1-field-app-technology)
+**Status:** superseded by [ADR 0011](0011-mobile-only-visit-tracking.md) on 2026-12-24 (native mobile app) · **Date:** 2026-12-23
 
 **Context:** The new product definition assumes a Next.js PWA with an IndexedDB offline queue and warns
 that a PWA cannot do dependable background location. The repository already has a React Native

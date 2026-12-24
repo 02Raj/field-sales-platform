@@ -1,6 +1,11 @@
-// MVP-0 step 1: phone number + OTP via supabase.auth.signInWithOtp({ phone }).
-// After login: register this device (devices table) if not registered.
-import { Text } from "react-native";
+import { Stack } from "expo-router";
+import { Placeholder } from "@/components/Placeholder";
+
 export default function Login() {
-  return <Text>Sign in with your mobile number</Text>;
+  return (
+    <>
+      <Stack.Screen options={{ title: "Sign in" }} />
+      <Placeholder title="Sign in" story="F1.1" note="Email and password (Supabase Auth). Phone OTP comes later." />
+    </>
+  );
 }

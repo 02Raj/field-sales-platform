@@ -1,5 +1,9 @@
 # Connected SFA – Final Development Plan
 
+> **Scope changed on 24 Dec 2026.** The first version is defined by
+> [Visit_Tracking_Core_Features.md](Visit_Tracking_Core_Features.md) and [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Sections about the
+> field PWA, the web admin and background location are superseded; the rest describes later phases.
+
 This is the complete plan for developers, based on your product document v2.1. **Start at Part C, then build Part D phase by phase.**
 
 - **Part A:** What we are building
@@ -235,6 +239,10 @@ Permissions are given per purpose: partner identity/contact, product catalogue, 
 
 ## Part C – How to start
 
+> **Superseded (field PWA and web stack).** On 24 Dec 2026 the product became one React Native mobile app for owners
+> and salespeople, with `apps/web` as a marketing site only and no background tracking. See
+> [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Kept for history and for the later phases.
+
 ### C1. Technology
 
 | Technology | Job |
@@ -407,6 +415,10 @@ Build in the order shown. A module is complete only when its **Done when** line 
 | F4.3 Changes | Reassign or update with audit trail, sync to phone |
 
 **Done when:** every salesperson gets the correct dated plan.
+
+> **Superseded (F5.1 PWA shell; the field app is the React Native app).** On 24 Dec 2026 the product became one React Native mobile app for owners
+> and salespeople, with `apps/web` as a marketing site only and no background tracking. See
+> [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Kept for history and for the later phases.
 
 #### M1.5 Field app, attendance and offline (needs M1.4)
 

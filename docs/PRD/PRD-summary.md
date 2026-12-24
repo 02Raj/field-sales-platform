@@ -1,5 +1,9 @@
 # PRD summary (v2.1)
 
+> **Scope changed on 24 Dec 2026.** The first version is defined by
+> [Visit_Tracking_Core_Features.md](Visit_Tracking_Core_Features.md) and [ADR 0011](../adr/0011-mobile-only-visit-tracking.md). Sections about the
+> field PWA, the web admin and background location are superseded; the rest describes later phases.
+
 > Supersedes PRD v1.2. Full definition: [Connected_SFA_Final_App_Explanation_v2_1.md](Connected_SFA_Final_App_Explanation_v2_1.md)
 
 **Product:** a connected, multi-organization Sales Force Automation (SFA) platform for distribution
