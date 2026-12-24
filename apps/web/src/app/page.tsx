@@ -3,11 +3,11 @@ import styles from "./marketing.module.css";
 import chrome from "@/components/site/site.module.css";
 
 const STEPS = [
-  { title: "Assign shops", note: "The owner picks a salesperson, a date and the shops to visit." },
-  { title: "Start the day", note: "The salesperson starts the day in the app. Time and location are recorded." },
-  { title: "Check in at the shop", note: "Check-in works only near the shop, with a live photo." },
-  { title: "Check out with an outcome", note: "Order placed, follow-up, shop closed or not interested, plus a note." },
-  { title: "See planned vs visited", note: "The owner sees what was planned, what was visited and what was missed." },
+  { title: "Assign shops", note: "The distributor assigns a beat of shops to a salesman for the day." },
+  { title: "Start the day", note: "Start Day records attendance and turns on location tracking until End Day." },
+  { title: "Check in at the shop", note: "Check-in works only inside the shop radius, with a camera photo." },
+  { title: "Check out at the shop", note: "Check-out needs a fresh location inside the radius and a second photo, plus an outcome." },
+  { title: "See the whole day", note: "Live map, route and distance, visited and unvisited shops, and suspicious activity." },
 ];
 
 export default function Home() {
@@ -15,10 +15,11 @@ export default function Home() {
     <>
       <section className={chrome.intro}>
         <p className={chrome.eyebrow}>For distributors and wholesalers</p>
-        <h1 className={chrome.h1}>Know which shop visits really happened.</h1>
+        <h1 className={chrome.h1}>Track every movement. Verify every shop visit.</h1>
         <p className={chrome.lede}>
-          One Android app for the owner and the sales team. Assign shops for the day, let salespeople check in
-          only when they are at the shop, and see planned, visited and missed visits with proof.
+          Two Android apps on one backend: an Admin app for the distributor and a Salesman app for the field
+          team. See where your salesmen went, which shops they really visited and how long they stayed, with
+          location and photo evidence.
         </p>
         <div className={styles.actions}>
           <Link href="/contact" className={styles.primary}>Request a demo</Link>
@@ -54,7 +55,7 @@ export default function Home() {
           <h2 className={styles.h2}>Built for Indian field sales</h2>
           <div className={styles.grid}>
             <div className={styles.card}><h3 className={styles.h3}>Works offline</h3><p className={styles.muted}>Visits are saved on the phone and sync when the network returns.</p></div>
-            <div className={styles.card}><h3 className={styles.h3}>No live tracking</h3><p className={styles.muted}>Location is taken only at start of day, check-in and check-out. Easier on battery and on your team.</p></div>
+            <div className={styles.card}><h3 className={styles.h3}>Tracking only on duty</h3><p className={styles.muted}>Location is recorded between Start Day and End Day, with a visible notification. Never outside working hours.</p></div>
             <div className={styles.card}><h3 className={styles.h3}>Fake GPS refused</h3><p className={styles.muted}>Check-in is refused when the phone reports a mock location.</p></div>
           </div>
         </section>

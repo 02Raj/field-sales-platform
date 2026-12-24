@@ -1,5 +1,9 @@
 # Salesperson Visit Tracking – Core Features (Vyapar + Unolo reference)
 
+> **Superseded on 24 Dec 2026** by [Product_Explanation_Phase1.md](Product_Explanation_Phase1.md) (two apps,
+> background tracking during duty hours, territories and beats, check-out photo, shop approval) and
+> [ADR 0012](../adr/0012-two-apps-and-background-tracking.md). Kept for history.
+
 > Converted from the .docx of 24 Dec 2026. **Source of truth from that date**: it overrides older
 > plan documents where they conflict. Later decisions in
 > [ADR 0011](../adr/0011-mobile-only-visit-tracking.md) take precedence over this document: Sprint 1

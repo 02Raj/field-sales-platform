@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Field Sales",
+    "slug": "field-sales-sales",
+    "scheme": "fieldsales-sales",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.fieldsales.sales",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-font",
+      ["expo-location", {
+        "locationAlwaysAndWhenInUsePermission": "Field Sales records your location only between Start Day and End Day, including when the app is in the background, to show your route and verify shop visits.",
+        "locationWhenInUsePermission": "Field Sales reads your location to verify check-in and check-out at the shop.",
+        "isAndroidBackgroundLocationEnabled": true,
+        "isAndroidForegroundServiceEnabled": true
+      }],
+      ["expo-camera", {
+        "cameraPermission": "Field Sales takes the check-in and check-out photos at the shop.",
+        "recordAudioAndroid": false
+      }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

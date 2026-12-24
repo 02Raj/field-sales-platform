@@ -2,7 +2,7 @@
   "name": "beatline",
   "private": true,
   "version": "0.1.0",
-  "description": "Field sales visit tracking: React Native app (apps/mobile), marketing site (apps/web), Supabase backend",
+  "description": "Field sales tracking: Admin and Sales Expo apps (apps/admin, apps/sales), marketing site (apps/web), Supabase backend",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -12,7 +12,8 @@
   },
   "scripts": {
     "dev:web": "npm run dev -w @beatline/web",
-    "dev:mobile": "npm run start -w @beatline/mobile",
+    "dev:admin": "npm run start -w @beatline/admin",
+    "dev:sales": "npm run start -w @beatline/sales",
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -22,7 +23,7 @@
     "db:types": "bash scripts/gen-types.sh",
     "db:types:linked": "bash scripts/gen-types.sh --linked",
     "db:test": "supabase test db",
-    "test:mobile": "npm run test -w @beatline/mobile"
+    "test:mobile": "npm run test -w @beatline/mobile-core -w @beatline/admin -w @beatline/sales"
   },
   "devDependencies": {
     "supabase": "^2.0.0",

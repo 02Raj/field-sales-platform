@@ -1,4 +1,4 @@
-// Web only. The mobile app keeps its own copy in apps/mobile/src/theme (see README).
+// Web only. The mobile apps share a copy in packages/mobile-core/src/theme (see README).
 export const colors = {
   paper: "#f6f4ef",
   surface: "#ffffff",

@@ -1,8 +1,8 @@
 # @beatline/web
 
-Marketing website only: landing, features, pricing, contact (demo request), privacy policy and terms.
-There is no login and no app screen here. The product is the mobile app in `apps/mobile`
-(see `docs/adr/0011-mobile-only-visit-tracking.md`).
+Marketing website only (also the privacy policy URL for the Play listing, D13): landing, features, pricing, contact (demo request), privacy policy and terms.
+There is no login and no app screen here. The product is two Android apps, `apps/admin` and `apps/sales`
+(see `docs/adr/0012-two-apps-and-background-tracking.md`).
 
 The earlier web admin, auth pages, role areas and Supabase clients were removed; they are in git
 history up to commit `ba9d83a`.
