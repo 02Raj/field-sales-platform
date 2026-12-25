@@ -9,15 +9,15 @@ To close a decision: write the choice, the date and who decided under **Decision
 
 | ID | Question | Status | Blocks |
 | --- | --- | --- | --- |
-| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | Open | Phase 1 field app, attendance, verification signals, [ADR 0009](adr/0009-field-app-technology.md) |
-| [D2](#d2-when-do-targets-ship) | Targets: Phase 1 or Phase 3? | Open | Phase 1 scope, dashboards |
+| [D1](#d1-field-app-technology) | Field app: PWA or native Android / React Native? | Decided | Phase 1 field app, attendance, verification signals, [ADR 0009](adr/0009-field-app-technology.md) |
+| [D2](#d2-when-do-targets-ship) | Targets: Phase 1 or Phase 3? | Decided | Phase 1 scope, dashboards |
 | [D3](#d3-phase-1-audience) | Phase 1 audience: distributor only, or distributor + manufacturer? | Open | Phase 1 scope, pilot plan |
 | [D4](#d4-controls-carried-over-from-prd-v12) | Which PRD v1.2 field controls stay, and in which phase? | Open | Phase 1 visit flow, verification engine |
-| [D5](#d5-schemes-and-discounts-in-phase-1) | Scheme and discount rules in Phase 1? | Open | Phase 1 order capture |
-| [D6](#d6-when-does-basic-receipt-entry-ship) | Basic receipt entry: Phase 1 or Phase 3? | Open | Accounts / Finance screens |
-| [D7](#d7-where-does-the-due-date-come-from) | Where does an order's due date come from (for Overdue)? | Open | Payment status |
-| [D8](#d8-declined-orders) | Does a declined order need its own state? | Open | Order state machine |
-| [D9](#d9-retention-of-location-and-visit-evidence-data) | How long are raw location and visit evidence kept? | Open | Storage, privacy notice |
+| [D5](#d5-schemes-and-discounts-in-phase-1) | Scheme and discount rules in Phase 1? | Decided | Phase 1 order capture |
+| [D6](#d6-when-does-basic-receipt-entry-ship) | Basic receipt entry: Phase 1 or Phase 3? | Decided | Accounts / Finance screens |
+| [D7](#d7-where-does-the-due-date-come-from) | Where does an order's due date come from (for Overdue)? | Decided | Payment status |
+| [D8](#d8-declined-orders) | Does a declined order need its own state? | Decided | Order state machine |
+| [D9](#d9-retention-of-location-and-visit-evidence-data) | How long are raw location and visit evidence kept? | Decided | Storage, privacy notice |
 
 ---
 
@@ -48,7 +48,7 @@ must-have for the first customers. Choose **PWA (A)** if check-in/out evidence i
 the product never claims continuous GPS tracking unless option B is chosen and the user has granted
 permission.
 
-**Decision.** _Not decided._
+**Decision.** **Native Android / React Native (Expo)** for both owner and salesperson, in one app (`apps/mobile`). `apps/web` is a marketing website only. This release records location at start/end day and check-in/out; it does not collect a background route trail. Decided 25 Dec 2026 by the product owner. See [Visit Tracking Phase 1 PRD](PRD/Visit_Tracking_Phase1.md).
 
 ---
 
@@ -65,7 +65,7 @@ put basic value targets with roll-up through the hierarchy into the first releas
 **Recommendation.** **B:** basic value targets with hierarchy roll-up in Phase 1. It was a core
 requirement from the company, and the existing schema already has most of it.
 
-**Decision.** _Not decided._
+**Decision.** **B:** basic monthly value targets with hierarchy roll-up in this release. Other target types stay later. Decided 25 Dec 2026 by the product owner, using the documented recommendation.
 
 ---
 
@@ -126,7 +126,7 @@ rules". Phase 1 lists only "basic order capture".
 
 **Recommendation.** **B** in Phase 1; rule-based schemes in Phase 3 with "advanced" order features.
 
-**Decision.** _Not decided._
+**Decision.** **A:** price list only. Discount on every order line is 0. Schemes stay later. Decided 25 Dec 2026 by the product owner.
 
 ---
 
@@ -144,7 +144,7 @@ authorized office users". Section 18 places "finance-side receipts/outstanding" 
 a paper process. The schema and role are designed in Phase 0 either way, so either option is cheap
 to switch.
 
-**Decision.** _Not decided._
+**Decision.** **A:** receipt entry stays later. Orders keep `payment_status` Unpaid. Salespeople never record payments. Decided 25 Dec 2026 by the product owner, using the documented recommendation.
 
 ---
 
@@ -161,7 +161,7 @@ invoice). The new definition does not say where it comes from.
 
 **Recommendation.** **A** with a manual override by Accounts / Finance.
 
-**Decision.** _Not decided._
+**Decision.** **A:** `due_date = accepted_at + shop credit_days`. Overdue is not computed until receipts exist. Decided 25 Dec 2026 by the product owner, using the documented recommendation.
 
 ---
 
@@ -177,7 +177,7 @@ submitted order, or a buyer refuses to acknowledge a primary order?
 
 **Recommendation.** **A**.
 
-**Decision.** _Not decided._
+**Decision.** **A:** a declined order is `Cancelled` with a reason. Decided 25 Dec 2026 by the product owner, using the documented recommendation.
 
 ---
 
@@ -193,4 +193,4 @@ option.
 **Recommendation.** Raw route points 90 days then summarised; check-in/out evidence and photos
 13 months; confirm with legal review against India's DPDP Act before launch.
 
-**Decision.** _Not decided._
+**Decision.** Raw route points, if collected later, are kept 90 days then summarised. Check-in/out evidence and photos stay 13 months. This release still records location only at start/end day and check-in/out. Decided 25 Dec 2026 by the product owner.

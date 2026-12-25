@@ -1,10 +1,12 @@
-# Field Sales Platform
+# Beatline
 
-**Connected Distribution & Field Sales Force Automation (SFA)**
+**Visit tracking for field sales**
 
-A connected, multi-organization SFA platform that helps distribution businesses plan and manage field
-sales, verify market visits, capture orders and measure sales execution. Each organization operates
-its own workspace and controls its own data.
+One React Native app for the owner and the salesperson. The owner assigns shops; the salesperson
+checks in near the shop with a live photo; the owner sees planned vs visited vs missed.
+
+`apps/web` is the marketing website only. Product source of truth:
+[docs/PRD/Visit_Tracking_Phase1.md](docs/PRD/Visit_Tracking_Phase1.md).
 
 > **Important product clarification**
 > Retailers are **not** app users. Salespeople capture orders; they do **not** collect retailer

@@ -5,6 +5,10 @@
 @import "@beatline/ui/src/tokens.css";
 
 *, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
 html, body { margin: 0; }
 body {
   background: var(--paper);

@@ -6,27 +6,32 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f6f4ef"
+    },
     "android": {
       "package": "com.beatline.field",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1f5546"
+      },
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
-        "CAMERA",
-        "POST_NOTIFICATIONS"
+        "CAMERA"
       ]
     },
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      "expo-secure-store",
       ["expo-location", {
-        "isAndroidBackgroundLocationEnabled": true,
-        "isAndroidForegroundServiceEnabled": true,
-        "locationAlwaysAndWhenInUsePermission": "Beatline records your location only between punch-in and punch-out to verify customer visits."
+        "locationWhenInUsePermission": "Beatline records your location when you start or end the day and when you check in or out of a shop."
       }],
-      ["expo-camera", { "cameraPermission": "Beatline uses the camera to photograph the outlet during a visit." }]
+      ["expo-camera", { "cameraPermission": "Beatline uses the camera to photograph the shop at check-in." }]
     ]
   }
 }

@@ -1,192 +1,198 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { homePath } from "@/lib/auth/roles";
-import { getCurrentMembership, getUser } from "@/lib/auth/session";
-import styles from "./overview.module.css";
+import { SiteFooter, SiteHeader } from "@/components/marketing/SiteChrome";
+import { FeatureVisual, FieldPreview, OwnerDashboard, VerificationPreview } from "@/features/marketing/ProductPreview";
+import { Reveal } from "@/features/marketing/Reveal";
+import styles from "@/components/marketing/site.module.css";
+import preview from "@/features/marketing/preview.module.css";
 
-// Signed-in users go straight to their role home (or workspace onboarding).
-// Signed-out visitors see the project overview with sign-in links.
-// Content mirrors docs/PRD/PRD-summary.md and docs/OPEN_DECISIONS.md; update those first.
-
-export const metadata = { title: "Project overview" };
-
-const LOOP = ["Plan", "Track", "Verify", "Execute", "Measure", "Improve"];
-
-const CLIENTS = [
-  { name: "Web admin", tech: "Next.js · App Router", who: "Owner, Admin, Manager, Accounts", items: ["Org setup wizard", "Customers, territories, beats", "Visit review queue", "Dashboards"] },
-  { name: "Field app", tech: "PWA · /field", who: "Sales Executive", items: ["Attendance", "Today's plan", "Check-in / check-out", "Outcome and order capture"] },
+const FEATURES = [
+  {
+    kind: "plan" as const,
+    kicker: "Planning",
+    title: "Daily visit planning",
+    body: "The owner assigns shops to a salesperson for a date. The salesperson sees only that list, with distance and a Maps link.",
+  },
+  {
+    kind: "gps" as const,
+    kicker: "Check-in",
+    title: "GPS-based check-in verification",
+    body: "Check-in works only near the shop. The default radius is 100 m. The phone pre-checks. The server checks again.",
+  },
+  {
+    kind: "photo" as const,
+    kicker: "Evidence",
+    title: "Live photo verification",
+    body: "The salesperson takes a live camera photo at check-in. Gallery photos are not accepted.",
+  },
+  {
+    kind: "duration" as const,
+    kicker: "Time",
+    title: "Visit duration tracking",
+    body: "The server calculates duration from check-in to check-out. A visit under 3 minutes is marked Needs Review.",
+  },
+  {
+    kind: "offline" as const,
+    kicker: "Field use",
+    title: "Offline support and sync",
+    body: "Visits and orders stay on the phone when the network is weak. Sync state stays visible: Synced, Pending or Failed.",
+  },
+  {
+    kind: "review" as const,
+    kicker: "Review",
+    title: "Owner dashboard and reports",
+    body: "See planned, visited, missed and pending. Open visit proof, review orders, and export the daily CSV report.",
+  },
 ];
 
-const BACKEND = [
-  { name: "Auth", note: "Email and password for every role" },
-  { name: "Postgres + PostGIS", note: "Org-owned records, geo distance" },
-  { name: "Row Level Security", note: "Membership and role checks" },
-  { name: "Edge Functions", note: "verify-visit, import-customers" },
-  { name: "Storage", note: "Visit evidence" },
-  { name: "Audit log", note: "Every override and sensitive change" },
-];
-
-const PACKAGES = ["types", "geo", "validation", "ui", "supabase-client"];
-
-const PHASES = [
-  { id: "0", name: "Foundation", scope: "Architecture, data model, roles matrix, RLS, workflow specs", state: "now" },
-  { id: "1", name: "SFA MVP", scope: "Org setup, beats, tour plans, attendance, check-in/out, review, basic orders, dashboards", state: "next" },
-  { id: "2", name: "Connected network", scope: "Invitations, relationship approval, scoped sharing, primary orders", state: "later" },
-  { id: "3", name: "Advanced", scope: "Offline hardening, follow-ups, targets, finance receipts, integrations", state: "later" },
-];
-
-const VERIFY = [
-  { label: "Verified", cls: "verified" },
-  { label: "Needs Review", cls: "review" },
-  { label: "Low Confidence", cls: "pending" },
-  { label: "Rejected", cls: "rejected", note: "manager only" },
-];
-
-const DECISIONS = [
-  { id: "D1", q: "Field app: PWA (location at check-in/out) or native Android (background route)?" },
-  { id: "D2", q: "Targets in the MVP, or later?" },
-  { id: "D3", q: "Phase 1 audience: distributors only, or distributors and manufacturers?" },
-];
-
-const RULES = [
-  "Each organization owns its workspace and customer data",
-  "Retailers are customer records, never app users",
-  "Salespeople never collect or record payments",
-  "Order status and payment status are separate",
-  "GPS is evidence, not proof; every override is audited",
-  "Offline events never silently disappear",
-];
-
-export default async function Overview() {
-  if (await getUser()) redirect(homePath(await getCurrentMembership()));
+export default function HomePage() {
   return (
-    <div className={styles.page}>
-      <header className={styles.top}>
-        <div className={styles.mark}>
-          <span className={styles.logo} aria-hidden>FS</span>
-          <span>Field Sales Platform</span>
-        </div>
-        <nav className={styles.authLinks}>
-          <Link href="/login" className={styles.signIn}>Sign in</Link>
-          <Link href="/signup" className={styles.createWs}>Create workspace</Link>
-        </nav>
-      </header>
+    <>
+      <SiteHeader />
+      <main className={styles.page}>
+        <section className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <p className={styles.kicker}>Field visit tracking</p>
+            <h1 className={styles.h1}>Know Every Shop Your Sales Team Actually Visits.</h1>
+            <p className={styles.lede}>
+              Plan daily field visits, verify shop check-ins with GPS and live photos, and see your team’s actual performance — all from one simple platform.
+            </p>
+            <div className={styles.actions}>
+              <Link href="/demo" className={styles.primary}>Explore Product</Link>
+              <Link href="/contact" className={styles.secondary}>Request a Pilot</Link>
+            </div>
+          </div>
+          <OwnerDashboard compact />
+        </section>
 
-      <section className={styles.hero}>
-        <p className={styles.eyebrow}>Connected Distribution &amp; Field Sales Force Automation</p>
-        <h1 className={styles.title}>
-          Know which visits really happened,
-          <br />
-          and what they sold.
-        </h1>
-        <p className={styles.lede}>
-          A multi-organization SFA platform for distribution businesses. Each organization plans its beats,
-          verifies market visits, captures orders and measures execution, in its own workspace, with its own data.
-        </p>
-        <ol className={styles.loop}>
-          {LOOP.map((step, i) => (
-            <li key={step}>
-              <span className={styles.loopNum}>{String(i + 1).padStart(2, "0")}</span>
-              {step}
-            </li>
-          ))}
-        </ol>
-      </section>
+        <Reveal>
+          <div className={styles.facts}>
+            <div>
+              <strong>Stop fake visits</strong>
+              <span>Check-in is blocked when the phone is away from the shop.</span>
+            </div>
+            <div>
+              <strong>Keep visit proof</strong>
+              <span>Time, GPS, distance and a live photo stay with the visit.</span>
+            </div>
+            <div>
+              <strong>See missed shops</strong>
+              <span>The owner dashboard shows planned, visited, missed and pending.</span>
+            </div>
+            <div>
+              <strong>Review the day</strong>
+              <span>Orders, targets and the CSV report sit on the same record.</span>
+            </div>
+          </div>
+        </Reveal>
 
-      <section className={styles.section}>
-        <h2 className={styles.h2}>System architecture</h2>
-        <div className={styles.arch}>
-          <div className={styles.col}>
-            <h3 className={styles.colTitle}>Clients</h3>
-            {CLIENTS.map((c) => (
-              <article key={c.name} className={styles.card}>
-                <div className={styles.cardHead}>
-                  <strong>{c.name}</strong>
-                  <span className={styles.tech}>{c.tech}</span>
-                </div>
-                <p className={styles.who}>{c.who}</p>
-                <ul className={styles.list}>
-                  {c.items.map((it) => <li key={it}>{it}</li>)}
+        <Reveal>
+          <section className={styles.band}>
+            <div className={styles.bandHead}>
+              <p className={styles.kicker}>The problem</p>
+              <h2 className={styles.h2}>A visit list is not proof that the shop was visited.</h2>
+              <p className={styles.muted}>
+                Distributors still chase the team for the day’s truth. Beatline records the plan, the visit and the evidence.
+              </p>
+            </div>
+            <div className={styles.problem}>
+              <div className={styles.problemCol}>
+                <h3>Without a visit record</h3>
+                <ul>
+                  <li>Fake field visits are hard to spot.</li>
+                  <li>Shop check-ins cannot be verified.</li>
+                  <li>Missed outlets show up too late.</li>
+                  <li>Daily reporting depends on phone calls.</li>
                 </ul>
-              </article>
-            ))}
-          </div>
+              </div>
+              <div className={styles.problemCol}>
+                <h3>With Beatline</h3>
+                <ul>
+                  <li>Check-in is allowed only near the shop.</li>
+                  <li>A live photo is taken at the shop.</li>
+                  <li>Missed shops stay on the owner’s list.</li>
+                  <li>The day can be reviewed without calling the team.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </Reveal>
 
-          <div className={styles.bridge} aria-hidden>
-            <span>HTTPS · JWT</span>
-          </div>
-
-          <div className={styles.col}>
-            <h3 className={styles.colTitle}>Supabase backend</h3>
-            <div className={styles.backend}>
-              {BACKEND.map((b) => (
-                <div key={b.name} className={styles.tile}>
-                  <strong>{b.name}</strong>
-                  <span>{b.note}</span>
-                </div>
+        <Reveal>
+          <section className={styles.band}>
+            <div className={styles.bandHead}>
+              <p className={styles.kicker}>Product</p>
+              <h2 className={styles.h2}>The field day, from plan to proof.</h2>
+              <p className={styles.muted}>Each step leaves a record the owner can open later.</p>
+            </div>
+            <div className={styles.featureRows}>
+              {FEATURES.map((item) => (
+                <article key={item.title} className={styles.featureRow}>
+                  <div className={styles.featureCopy}>
+                    <p className={styles.kicker}>{item.kicker}</p>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </div>
+                  <FeatureVisual kind={item.kind} />
+                </article>
               ))}
             </div>
-          </div>
-        </div>
-        <div className={styles.packages}>
-          <span className={styles.pkgLabel}>Shared packages</span>
-          {PACKAGES.map((p) => <code key={p} className={styles.pkg}>{p}</code>)}
-        </div>
-      </section>
+          </section>
+        </Reveal>
 
-      <section className={styles.split}>
-        <div className={styles.section}>
-          <h2 className={styles.h2}>Visit verification</h2>
-          <p className={styles.muted}>
-            Check-in and check-out location are scored on the server. Raw evidence is kept separately from the result.
-          </p>
-          <div className={styles.pills}>
-            {VERIFY.map((v) => (
-              <span key={v.label} className={`${styles.pill} ${styles[v.cls]}`}>
-                {v.label}
-                {v.note && <em> · {v.note}</em>}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className={styles.section}>
-          <h2 className={styles.h2}>Ground rules</h2>
-          <ul className={styles.rules}>
-            {RULES.map((r) => <li key={r}>{r}</li>)}
-          </ul>
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.h2}>Roadmap</h2>
-        <ol className={styles.phases}>
-          {PHASES.map((p) => (
-            <li key={p.id} className={`${styles.phase} ${styles[p.state]}`}>
-              <span className={styles.phaseId}>Phase {p.id}</span>
-              <strong>{p.name}</strong>
-              <span className={styles.phaseScope}>{p.scope}</span>
-              {p.state === "now" && <span className={styles.nowTag}>In progress</span>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.h2}>Open decisions</h2>
-        <div className={styles.decisions}>
-          {DECISIONS.map((d) => (
-            <div key={d.id} className={styles.decision}>
-              <span className={styles.decId}>{d.id}</span>
-              <p>{d.q}</p>
-              <span className={styles.open}>Open</span>
+        <Reveal>
+          <section className={styles.band}>
+            <div className={styles.bandHead}>
+              <p className={styles.kicker}>How it works</p>
+              <h2 className={styles.h2}>Six steps from assignment to review.</h2>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className={styles.flow}>
+              <div className={styles.flowItem}><span>01</span><strong>Owner assigns shops</strong><p>Salesperson, date and today’s outlets.</p></div>
+              <div className={styles.flowItem}><span>02</span><strong>Salesperson starts the day</strong><p>Time and GPS. Check-in stays blocked until then.</p></div>
+              <div className={styles.flowItem}><span>03</span><strong>Salesperson visits the shop</strong><p>Today’s list shows distance and a Maps link.</p></div>
+              <div className={styles.flowItem}><span>04</span><strong>GPS and photo captured</strong><p>Live camera photo and a fresh location fix.</p></div>
+              <div className={styles.flowItem}><span>05</span><strong>Server verifies the visit</strong><p>Verified, Needs Review or Low Confidence.</p></div>
+              <div className={styles.flowItem}><span>06</span><strong>Owner reviews results</strong><p>Proof, missed shops, orders and the CSV report.</p></div>
+            </div>
+          </section>
+        </Reveal>
 
-      <footer className={styles.foot}>
-        Product spec: docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md · Phase 1 in progress
-      </footer>
-    </div>
+        <Reveal>
+          <section className={styles.band}>
+            <div className={styles.bandHead}>
+              <p className={styles.kicker}>Verification</p>
+              <h2 className={styles.h2}>The phone collects evidence. The server decides.</h2>
+              <p className={styles.muted}>
+                Results are Verified, Needs Review, Low Confidence or Rejected. The engine never sets Rejected. A manager override needs a reason.
+              </p>
+            </div>
+            <VerificationPreview />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section className={styles.band}>
+            <div className={styles.bandHead}>
+              <p className={styles.kicker}>Product preview</p>
+              <h2 className={styles.h2}>Owner review and the salesperson’s day.</h2>
+              <p className={styles.muted}>Sample screens only. Open the demo to walk through a full sample day.</p>
+            </div>
+            <div className={preview.pair}>
+              <OwnerDashboard />
+              <FieldPreview />
+            </div>
+          </section>
+        </Reveal>
+
+        <section className={styles.ctaBand}>
+          <h2>See the field day before you roll it out</h2>
+          <p>Explore the sample product, or request a pilot for your distributor team.</p>
+          <div className={styles.actions}>
+            <Link href="/demo" className={styles.primary}>Explore Product</Link>
+            <Link href="/contact" className={styles.secondary}>Request a Pilot</Link>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

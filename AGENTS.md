@@ -1,12 +1,12 @@
 # Rules for AI coding assistants (Cursor, Antigravity, Claude Code)
 
 Before writing code, read `docs/ARCHITECTURE.md`, `docs/OPEN_DECISIONS.md` and the current step in
-`docs/IMPLEMENTATION_PLAN.md`. Product source of truth:
-`docs/PRD/Connected_SFA_Final_App_Explanation_v2_1.md` (PRD v1.2 is superseded).
+`docs/IMPLEMENTATION_PLAN.md`. Product source of truth for this release:
+`docs/PRD/Visit_Tracking_Phase1.md`. Connected SFA PRD v2.1 is kept for later SFA work.
 
-1. **Open decisions.** Check `docs/OPEN_DECISIONS.md` before implementing anything affected by
-   D1 (field app technology), D2 (targets), D3 (Phase 1 audience) or D4–D9. Never decide them in
-   code. If a task needs one, stop and ask.
+1. **Open decisions.** D1 is decided: one React Native app for owner and salesperson; `apps/web` is
+ marketing only. Check `docs/OPEN_DECISIONS.md` before implementing anything affected by
+ D2 (targets), D3 (Phase 1 audience) or D4–D9. Never decide them in code. If a task needs one, stop and ask.
 2. **Multi-org + memberships.** Every organization-owned table has `org_id`. A user can belong to
    several organizations through `memberships`; role and manager live on the membership. Every
    request runs in one active organization. RLS is always on and checks membership + permission;
